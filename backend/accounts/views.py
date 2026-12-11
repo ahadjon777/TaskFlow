@@ -1,0 +1,83 @@
+from django.contrib.auth import authenticate
+from rest_framework import status
+from rest_framework.authtoken.models import Token
+from rest_framework.decorators import api_view, authentication_classes, permission_classes
+from rest_framework.generics import ListAPIView, RetrieveAPIView
+from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from .models import Department, Position, User
+from .serializers import (
+    DepartmentSerializer, EmployeeSerializer, PositionSerializer, UserSerializer,
+)
+
+
+@api_view(["GET"])
+@authentication_classes([])
+@permission_classes([AllowAny])
+def health(request):
+    return Response({"status": "ok"})
+
+
+class LoginView(APIView):
+    authentication_classes = []
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        username = (request.data.get("username") or "").strip()
+        password = request.data.get("password") or ""
+        user = authenticate(request, username=username, password=password)
+        if user is None or not user.is_active:
+            return Response({"detail": "Login yoki parol noto‘g‘ri."},
+                            status=status.HTTP_400_BAD_REQUEST)
+        token, _ = Token.objects.get_or_create(user=user)
+        return Response({"token": token.key, "user": UserSerializer(user).data})
+
+
+class LogoutView(APIView):
+    def post(self, request):
+        Token.objects.filter(user=request.user).delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class MeView(RetrieveAPIView):
+    serializer_class = UserSerializer
+
+    def get_object(self):
+        return self.request.user
+
+
+class EmployeeListView(ListAPIView):
+    serializer_class = EmployeeSerializer
+
+    def get_queryset(self):
+        return (User.objects.filter(is_active=True)
+                .select_related("position", "department").order_by("full_name", "username"))
+
+
+class AssignableEmployeeListView(ListAPIView):
+    """Joriy foydalanuvchi topshiriq bera oladigan xodimlar (o‘zidan past darajadagilar)."""
+    serializer_class = EmployeeSerializer
+
+    def get_queryset(self):
+        user = self.request.user
+        qs = (User.objects.filter(is_active=True).exclude(pk=user.pk)
+              .select_related("position", "department").order_by("full_name", "username"))
+        if user.is_staff:
+            return qs
+        if not user.position_id:
+            return qs.none()
+        return qs.filter(position__level__lt=user.level)
+
+
+class DepartmentListView(ListAPIView):
+    serializer_class = DepartmentSerializer
+    queryset = Department.objects.all()
+    pagination_class = None
+
+
+class PositionListView(ListAPIView):
+    serializer_class = PositionSerializer
+    queryset = Position.objects.all()
+    pagination_class = None

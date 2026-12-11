@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.sqlite3
+.pytest_cache/
+staticfiles/
+# Node
+node_modules/
+frontend/dist/
+# Env / OS
+.env
+.DS_Store
+Thumbs.db
