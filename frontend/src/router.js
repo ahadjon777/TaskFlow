@@ -60,8 +60,8 @@ router.beforeEach(async (to) => {
   if (session.user.must_change_password && to.name !== "profile") {
     return { name: "profile", query: { required: "1" } };
   }
-  if (to.meta.staff && !session.user.is_staff) return { path: "/" };
-  if (to.meta.team && !session.user.has_team) return { path: "/" };
+  if (to.meta.staff && !session.user.is_superadmin) return { path: "/" };
+  if (to.meta.team && !session.user.is_manager) return { path: "/" };
   return true;
 });
 

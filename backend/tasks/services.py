@@ -25,7 +25,7 @@ def log(task, actor, action, message=""):
 def visible_tasks(user):
     """Foydalanuvchi ko‘ra oladigan topshiriqlar (Chain qoidasi)."""
     qs = Task.objects.all()
-    if user.is_staff:
+    if user.is_superadmin:
         return qs
     subordinate_ids = user.get_subordinate_ids()
     return qs.filter(
@@ -39,21 +39,21 @@ def can_assign_to(creator, assignee):
     """Flexible qoida: faqat o‘zidan past lavozimdagi xodimga topshiriq berish mumkin."""
     if creator.pk == assignee.pk or not assignee.is_active:
         return False
-    if creator.is_staff:
+    if creator.is_superadmin:
         return True
     return creator.level > 0 and assignee.level < creator.level
 
 
 def can_manage_task(user, task):
     """Topshiriqni boshqara oladi: yaratuvchi, admin yoki bajaruvchilarning rahbari."""
-    if user.is_staff or task.creator_id == user.pk:
+    if user.is_superadmin or task.creator_id == user.pk:
         return True
     subordinate_ids = user.get_subordinate_ids()
     return task.assignments.filter(employee_id__in=subordinate_ids).exists()
 
 
 def can_update_assignment(user, assignment):
-    if user.is_staff or assignment.employee_id == user.pk:
+    if user.is_superadmin or assignment.employee_id == user.pk:
         return True
     if assignment.task.creator_id == user.pk:
         return True
@@ -148,7 +148,7 @@ def set_assignment_status(actor, task, assignment, new_status):
 
 @transaction.atomic
 def cancel_task(actor, task):
-    if not (actor.is_staff or task.creator_id == actor.pk):
+    if not (actor.is_superadmin or task.creator_id == actor.pk):
         raise PermissionDenied("Faqat topshiruvchi topshiriqni bekor qila oladi.")
     if task.is_closed:
         raise ValidationError({"detail": "Topshiriq allaqachon yopilgan."})
@@ -206,7 +206,7 @@ def summary_for(user):
 @transaction.atomic
 def update_task(actor, task, data):
     """Topshiruvchi (yoki admin) topshiriq maydonlarini o‘zgartiradi, o‘zgarishlar tarixga yoziladi."""
-    if not (actor.is_staff or task.creator_id == actor.pk):
+    if not (actor.is_superadmin or task.creator_id == actor.pk):
         raise PermissionDenied("Faqat topshiruvchi topshiriqni tahrirlay oladi.")
     if task.is_closed:
         raise ValidationError({"detail": "Yopilgan topshiriqni tahrirlab bo‘lmaydi."})

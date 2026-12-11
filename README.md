@@ -106,7 +106,7 @@ Standart holatda SQLite ishlatiladi. PostgreSQL bilan ishlash uchun `POSTGRES_DB
 Testlar:
 ```bash
 cd backend
-python manage.py test          # 55 ta backend testi
+python manage.py test          # 59 ta backend testi
 cd ../frontend
 npm test                       # frontend birlik testlari
 ```
@@ -137,8 +137,7 @@ npm test           # birlik testlari
 | GET | `/api/notifications/unread-count/` | O‘qilmaganlar soni |
 | PATCH | `/api/tasks/{id}/` | Topshiriqni tahrirlash (topshiruvchi yoki admin) |
 | GET, POST | `/api/tasks/{id}/comments/` | Izohlar |
-| GET, POST | `/api/team/employees/` | Rahbar jamoasi: ro‘yxat va yangi xodim |
-| PATCH | `/api/team/employees/{id}/` | Jamoa a’zosini tahrirlash (faollashtirish/nofaollashtirish) |
+| GET | `/api/team/members/` | Rahbar jamoasi (faqat ko‘rish) |
 | POST | `/api/auth/password/` | Parolni o‘zgartirish |
 | GET, POST | `/api/admin/employees/` | Admin: xodimlar (faqat administrator) |
 

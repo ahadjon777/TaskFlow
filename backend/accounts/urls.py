@@ -4,8 +4,7 @@ from .views import (
     AdminDepartmentDetailView, AdminDepartmentListCreateView, AdminEmployeeDetailView,
     AdminEmployeeListCreateView, AdminPositionDetailView, AdminPositionListCreateView,
     AssignableEmployeeListView, DepartmentListView, EmployeeListView, LoginView, LogoutView,
-    MeView, PasswordChangeView, PositionListView, TeamEmployeeDetailView,
-    TeamEmployeeListCreateView,
+    MeView, PasswordChangeView, PositionListView, TeamMemberListView,
 )
 
 urlpatterns = [
@@ -23,6 +22,5 @@ urlpatterns = [
     path("admin/positions/", AdminPositionListCreateView.as_view(), name="admin-positions"),
     path("admin/positions/<int:pk>/", AdminPositionDetailView.as_view(), name="admin-position-detail"),
     path("admin/departments/<int:pk>/", AdminDepartmentDetailView.as_view(), name="admin-department-detail"),
-    path("team/employees/", TeamEmployeeListCreateView.as_view(), name="team-employees"),
-    path("team/employees/<int:pk>/", TeamEmployeeDetailView.as_view(), name="team-employee-detail"),
+    path("team/members/", TeamMemberListView.as_view(), name="team-members"),
 ]

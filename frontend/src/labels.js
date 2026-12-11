@@ -23,3 +23,9 @@ export function formatDateTime(value) {
   const date = new Date(value);
   return date.toLocaleString("uz-UZ", { dateStyle: "short", timeStyle: "short" });
 }
+
+export const ROLE_LABELS = {
+  superadmin: "Super admin",
+  manager: "Rahbar",
+  employee: "Xodim",
+};

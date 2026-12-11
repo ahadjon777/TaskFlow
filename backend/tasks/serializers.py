@@ -79,13 +79,13 @@ class TaskDetailSerializer(TaskListSerializer):
 
     def get_can_cancel(self, obj):
         user = self.context["request"].user
-        return (user.is_staff or obj.creator_id == user.pk) and not obj.is_closed
+        return (user.is_superadmin or obj.creator_id == user.pk) and not obj.is_closed
 
     can_edit = serializers.SerializerMethodField()
 
     def get_can_edit(self, obj):
         user = self.context["request"].user
-        return (user.is_staff or obj.creator_id == user.pk) and not obj.is_closed
+        return (user.is_superadmin or obj.creator_id == user.pk) and not obj.is_closed
 
 
 class TaskCreateSerializer(serializers.Serializer):

@@ -12,18 +12,18 @@ class UserSerializer(serializers.ModelSerializer):
     department = serializers.SerializerMethodField()
     manager_id = serializers.IntegerField(read_only=True, allow_null=True)
     manager_name = serializers.SerializerMethodField()
-    has_team = serializers.SerializerMethodField()
+    role = serializers.CharField(read_only=True)
+    role_label = serializers.CharField(source="get_role_display", read_only=True)
+    is_superadmin = serializers.BooleanField(read_only=True)
+    is_manager = serializers.BooleanField(read_only=True)
 
     class Meta:
         model = User
         fields = [
             "id", "username", "display_name", "position", "position_level",
-            "department", "manager_id", "manager_name", "is_staff",
-            "must_change_password", "has_team",
+            "department", "manager_id", "manager_name", "role", "role_label",
+            "is_superadmin", "is_manager", "must_change_password",
         ]
-
-    def get_has_team(self, obj):
-        return bool(obj.get_subordinate_ids())
 
     def get_position(self, obj):
         return obj.position.name if obj.position_id else None
@@ -83,7 +83,8 @@ class EmployeeAdminSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ["id", "username", "full_name", "display_name", "department", "department_name",
-                  "position", "position_name", "manager", "manager_name", "is_active", "password"]
+                  "position", "position_name", "manager", "manager_name", "role", "is_active",
+                  "password"]
 
     def get_position_name(self, obj):
         return obj.position.name if obj.position_id else None
@@ -93,6 +94,19 @@ class EmployeeAdminSerializer(serializers.ModelSerializer):
 
     def get_manager_name(self, obj):
         return obj.manager.display_name if obj.manager_id else None
+
+    def validate_role(self, value):
+        request = self.context.get("request")
+        if self.instance is not None and request and self.instance.pk == request.user.pk \
+                and value != "superadmin":
+            raise serializers.ValidationError("O‘zingizning super admin rolingizni olib tashlay olmaysiz.")
+        return value
+
+    def validate_is_active(self, value):
+        request = self.context.get("request")
+        if self.instance is not None and request and self.instance.pk == request.user.pk and not value:
+            raise serializers.ValidationError("O‘zingizni nofaol qilib bo‘lmaydi.")
+        return value
 
     def validate_manager(self, value):
         if value is None or self.instance is None:
@@ -150,61 +164,15 @@ class PasswordChangeSerializer(serializers.Serializer):
         return attrs
 
 
-class TeamEmployeeSerializer(serializers.ModelSerializer):
-    """Rahbar o‘z jamoasiga xodim qo‘shishi va boshqarishi uchun."""
-    password = serializers.CharField(write_only=True, required=False,
-                                     style={"input_type": "password"})
+class TeamMemberSerializer(serializers.ModelSerializer):
+    """Rahbar faqat ko‘radi: jamoa a’zolari (o‘zgartirish super admin orqali)."""
     display_name = serializers.CharField(read_only=True)
-    position = serializers.PrimaryKeyRelatedField(queryset=Position.objects.all())
     position_name = serializers.SerializerMethodField()
 
     class Meta:
         model = User
-        fields = ["id", "username", "full_name", "display_name", "position", "position_name",
-                  "is_active", "password"]
+        fields = ["id", "username", "display_name", "position_name", "is_active"]
 
     def get_position_name(self, obj):
         return obj.position.name if obj.position_id else None
-
-    def _check_position(self, value):
-        request = self.context["request"]
-        if value.level >= request.user.level:
-            raise serializers.ValidationError(
-                "Faqat o‘zingizdan past lavozimdagi xodimni biriktirishingiz mumkin.")
-        return value
-
-    def validate_position(self, value):
-        return self._check_position(value)
-
-    def validate(self, attrs):
-        if self.instance is None and not attrs.get("password"):
-            raise serializers.ValidationError({"password": "Yangi xodim uchun parol kiriting."})
-        password = attrs.get("password")
-        if password:
-            candidate = User(username=attrs.get("username", getattr(self.instance, "username", "")))
-            try:
-                validate_password(password, user=candidate)
-            except DjangoValidationError as exc:
-                raise serializers.ValidationError({"password": list(exc.messages)})
-        return attrs
-
-    def create(self, validated_data):
-        request = self.context["request"]
-        password = validated_data.pop("password")
-        user = User(**validated_data, manager=request.user, department=request.user.department)
-        user.set_password(password)
-        user.must_change_password = True
-        user.save()
-        return user
-
-    def update(self, instance, validated_data):
-        validated_data.pop("username", None)  # login yaratilgandan keyin o‘zgarmaydi
-        password = validated_data.pop("password", None)
-        for field, value in validated_data.items():
-            setattr(instance, field, value)
-        if password:
-            instance.set_password(password)
-            instance.must_change_password = True
-        instance.save()
-        return instance
 

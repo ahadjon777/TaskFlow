@@ -19,10 +19,11 @@ class TaskFlowTestCase(APITestCase):
         cls.dept = Department.objects.create(name="IT")
 
         cls.director = User.objects.create_user("director", password="pass12345",
-                                                position=cls.director_pos, full_name="Direktor")
+                                                position=cls.director_pos, full_name="Direktor",
+                                                role="superadmin")
         cls.head = User.objects.create_user("head", password="pass12345", position=cls.head_pos,
                                             department=cls.dept, manager=cls.director,
-                                            full_name="Boshliq")
+                                            full_name="Boshliq", role="manager")
         cls.staff1 = User.objects.create_user("staff1", password="pass12345",
                                               position=cls.staff_pos, department=cls.dept,
                                               manager=cls.head, full_name="Xodim Bir")

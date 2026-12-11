@@ -7,10 +7,10 @@ from accounts.models import Position, User
 class AdminEmployeeTests(APITestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.admin = User.objects.create_user("admin1", password="pass12345", is_staff=True)
+        cls.admin = User.objects.create_user("admin1", password="pass12345", role="superadmin")
         cls.head_pos = Position.objects.create(name="Boshliq", level=50)
         cls.staff_pos = Position.objects.create(name="Xodim", level=10)
-        cls.head = User.objects.create_user("head1", password="pass12345", position=cls.head_pos)
+        cls.head = User.objects.create_user("head1", password="pass12345", position=cls.head_pos, role="manager")
         cls.member = User.objects.create_user("member1", password="pass12345",
                                               position=cls.staff_pos, manager=cls.head)
 
@@ -94,7 +94,7 @@ class PasswordChangeTests(APITestCase):
 
 class AdminEmployeeDisplayTests(APITestCase):
     def test_list_includes_readable_names(self):
-        admin = User.objects.create_user("adm", password="pass12345", is_staff=True)
+        admin = User.objects.create_user("adm", password="pass12345", role="superadmin")
         pos = Position.objects.create(name="Mutaxassis", level=10)
         boss = User.objects.create_user("boss", password="pass12345", full_name="Rahbar Bir")
         User.objects.create_user("emp", password="pass12345", position=pos, manager=boss)

@@ -2,6 +2,7 @@
 import { onMounted, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import { api } from "../api";
+import { ROLE_LABELS } from "../labels";
 
 const router = useRouter();
 const employees = ref([]);
@@ -58,12 +59,13 @@ onMounted(load);
     </div>
     <table v-else>
       <thead>
-        <tr><th>Ism</th><th>Login</th><th>Lavozim</th><th>Bo‘lim</th><th>Bevosita rahbar</th><th>Holat</th></tr>
+        <tr><th>Ism</th><th>Login</th><th>Rol</th><th>Lavozim</th><th>Bo‘lim</th><th>Bevosita rahbar</th><th>Holat</th></tr>
       </thead>
       <tbody>
         <tr v-for="e in employees" :key="e.id" class="clickable" @click="router.push(`/xodimlar/${e.id}`)">
           <td>{{ e.display_name }}</td>
           <td class="muted">{{ e.username }}</td>
+          <td><span class="pill">{{ ROLE_LABELS[e.role] || e.role }}</span></td>
           <td>{{ e.position_name || "—" }}</td>
           <td>{{ e.department_name || "—" }}</td>
           <td>{{ e.manager_name || "—" }}</td>

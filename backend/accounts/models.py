@@ -36,7 +36,15 @@ class Position(models.Model):
         return f"{self.name} (daraja {self.level})"
 
 
+class Role(models.TextChoices):
+    SUPERADMIN = "superadmin", "Super admin"
+    MANAGER = "manager", "Rahbar"
+    EMPLOYEE = "employee", "Xodim"
+
+
 class User(AbstractUser):
+    role = models.CharField("Rol", max_length=12, choices=Role.choices, default=Role.EMPLOYEE,
+                            help_text="Hisob va tuzilmani faqat super admin boshqaradi.")
     full_name = models.CharField("To‘liq ism", max_length=200, blank=True)
     department = models.ForeignKey(
         Department, null=True, blank=True, on_delete=models.SET_NULL,
@@ -62,6 +70,26 @@ class User(AbstractUser):
 
     def __str__(self):
         return self.display_name
+
+    def save(self, *args, **kwargs):
+        # Superuser avtomatik super admin bo‘ladi; super admin Django paneliga ham kira oladi
+        if self.is_superuser:
+            self.role = Role.SUPERADMIN
+        if self.role == Role.SUPERADMIN:
+            self.is_staff = True
+            self.is_superuser = True
+        else:
+            self.is_staff = False
+            self.is_superuser = False
+        super().save(*args, **kwargs)
+
+    @property
+    def is_superadmin(self):
+        return self.role == Role.SUPERADMIN
+
+    @property
+    def is_manager(self):
+        return self.role == Role.MANAGER
 
     @property
     def display_name(self):

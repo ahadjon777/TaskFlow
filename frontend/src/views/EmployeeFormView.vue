@@ -12,7 +12,7 @@ const positions = ref([]);
 const managers = ref([]);
 const form = reactive({
   username: "", full_name: "", department: "", position: "", manager: "",
-  is_active: true, password: "",
+  is_active: true, password: "", role: "employee",
 });
 const error = ref("");
 const saving = ref(false);
@@ -21,6 +21,7 @@ const loaded = ref(false);
 function toBody() {
   const body = {
     username: form.username.trim(),
+    role: form.role,
     full_name: form.full_name.trim(),
     department: form.department || null,
     position: form.position || null,
@@ -67,6 +68,7 @@ onMounted(async () => {
         position: e.position ?? "",
         manager: e.manager ?? "",
         is_active: e.is_active,
+        role: e.role,
       });
     }
   } catch (e) {
@@ -138,6 +140,16 @@ onMounted(async () => {
         <label for="pw">{{ isEdit ? "Yangi parol (o‘zgartirmasangiz bo‘sh qoldiring)" : "Boshlang‘ich parol *" }}</label>
         <input id="pw" type="password" v-model="form.password" :required="!isEdit" minlength="8"
                autocomplete="new-password" placeholder="Kamida 8 belgi" />
+      </div>
+
+      <div class="field">
+        <label for="role">Rol *</label>
+        <select id="role" v-model="form.role" required>
+          <option value="employee">Xodim: faqat o‘z topshiriqlari</option>
+          <option value="manager">Rahbar: o‘z zanjiridagi topshiriqlar</option>
+          <option value="superadmin">Super admin: hamma narsa</option>
+        </select>
+        <p class="muted small">Rolni faqat super admin o‘zgartiradi.</p>
       </div>
 
       <div v-if="isEdit" class="checks field">

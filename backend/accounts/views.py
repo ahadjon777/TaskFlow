@@ -8,14 +8,16 @@ from rest_framework.generics import (
     ListAPIView, ListCreateAPIView, RetrieveAPIView, RetrieveUpdateAPIView,
     RetrieveUpdateDestroyAPIView,
 )
-from rest_framework.permissions import AllowAny, IsAdminUser
+from rest_framework.permissions import AllowAny
+
+from .permissions import IsSuperAdmin
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .models import Department, Position, User
 from .serializers import (
     DepartmentSerializer, EmployeeAdminSerializer, EmployeeSerializer, PasswordChangeSerializer,
-    PositionSerializer, TeamEmployeeSerializer, UserSerializer,
+    PositionSerializer, TeamMemberSerializer, UserSerializer,
 )
 
 
@@ -72,7 +74,7 @@ class AssignableEmployeeListView(ListAPIView):
         user = self.request.user
         qs = (User.objects.filter(is_active=True).exclude(pk=user.pk)
               .select_related("position", "department").order_by("full_name", "username"))
-        if user.is_staff:
+        if user.is_superadmin:
             return qs
         if not user.position_id:
             return qs.none()
@@ -94,7 +96,7 @@ class PositionListView(ListAPIView):
 # ---------- Administrator: xodimlar va tuzilma boshqaruvi ----------
 
 class AdminEmployeeListCreateView(ListCreateAPIView):
-    permission_classes = [IsAdminUser]
+    permission_classes = [IsSuperAdmin]
     serializer_class = EmployeeAdminSerializer
 
     def get_queryset(self):
@@ -107,20 +109,20 @@ class AdminEmployeeListCreateView(ListCreateAPIView):
 
 
 class AdminEmployeeDetailView(RetrieveUpdateAPIView):
-    permission_classes = [IsAdminUser]
+    permission_classes = [IsSuperAdmin]
     serializer_class = EmployeeAdminSerializer
     queryset = User.objects.select_related("position", "department", "manager")
 
 
 class AdminDepartmentListCreateView(ListCreateAPIView):
-    permission_classes = [IsAdminUser]
+    permission_classes = [IsSuperAdmin]
     serializer_class = DepartmentSerializer
     queryset = Department.objects.all()
     pagination_class = None
 
 
 class AdminPositionListCreateView(ListCreateAPIView):
-    permission_classes = [IsAdminUser]
+    permission_classes = [IsSuperAdmin]
     serializer_class = PositionSerializer
     queryset = Position.objects.all()
     pagination_class = None
@@ -137,7 +139,7 @@ class PasswordChangeView(APIView):
 
 
 class AdminDepartmentDetailView(RetrieveUpdateDestroyAPIView):
-    permission_classes = [IsAdminUser]
+    permission_classes = [IsSuperAdmin]
     serializer_class = DepartmentSerializer
     queryset = Department.objects.all()
 
@@ -149,7 +151,7 @@ class AdminDepartmentDetailView(RetrieveUpdateDestroyAPIView):
 
 
 class AdminPositionDetailView(RetrieveUpdateDestroyAPIView):
-    permission_classes = [IsAdminUser]
+    permission_classes = [IsSuperAdmin]
     serializer_class = PositionSerializer
     queryset = Position.objects.all()
 
@@ -160,24 +162,11 @@ class AdminPositionDetailView(RetrieveUpdateDestroyAPIView):
         instance.delete()
 
 
-class TeamEmployeeListCreateView(ListCreateAPIView):
-    """Rahbar o‘z jamoasini (bevosita va bilvosita bo‘ysunuvchilar) ko‘radi va xodim qo‘shadi."""
-    serializer_class = TeamEmployeeSerializer
+class TeamMemberListView(ListAPIView):
+    """Rahbar o‘z jamoasini (bevosita va bilvosita) faqat ko‘radi."""
+    serializer_class = TeamMemberSerializer
+    pagination_class = None
 
     def get_queryset(self):
         ids = self.request.user.get_subordinate_ids()
-        return (User.objects.filter(pk__in=ids)
-                .select_related("position").order_by("full_name", "username"))
-
-    def create(self, request, *args, **kwargs):
-        if not request.user.position_id:
-            raise ValidationError("Sizga lavozim belgilanmagan, jamoa yarata olmaysiz.")
-        return super().create(request, *args, **kwargs)
-
-
-class TeamEmployeeDetailView(RetrieveUpdateAPIView):
-    serializer_class = TeamEmployeeSerializer
-
-    def get_queryset(self):
-        ids = self.request.user.get_subordinate_ids()
-        return User.objects.filter(pk__in=ids).select_related("position")
+        return User.objects.filter(pk__in=ids).order_by("full_name", "username")

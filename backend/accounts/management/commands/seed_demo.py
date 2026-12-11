@@ -28,7 +28,7 @@ class Command(BaseCommand):
 
         director, created = User.objects.get_or_create(
             username="direktor",
-            defaults={"full_name": "Direktor Demo", "position": director_pos, "is_staff": False},
+            defaults={"full_name": "Direktor Demo", "position": director_pos, "role": "superadmin"},
         )
         if created:
             director.set_password(DEMO_PASSWORD)
@@ -38,7 +38,7 @@ class Command(BaseCommand):
         head, created = User.objects.get_or_create(
             username="bolim_boshligi",
             defaults={"full_name": "Bo‘lim boshlig‘i Demo", "position": head_pos,
-                      "department": it, "manager": director},
+                      "department": it, "manager": director, "role": "manager"},
         )
         if created:
             head.set_password(DEMO_PASSWORD)
