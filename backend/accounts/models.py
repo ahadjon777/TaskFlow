@@ -50,6 +50,10 @@ class User(AbstractUser):
         "self", null=True, blank=True, on_delete=models.SET_NULL,
         related_name="subordinates", verbose_name="Bevosita rahbar",
     )
+    must_change_password = models.BooleanField(
+        "Parolni o‘zgartirishi shart", default=False,
+        help_text="Yangi hisob yaratilganda belgilanadi; birinchi kirishda parol almashtiriladi.",
+    )
 
     class Meta:
         ordering = ["full_name", "username"]

@@ -201,3 +201,37 @@ def summary_for(user):
         "on_time_rate": on_time_rate,
         "employees": sorted(per_employee.values(), key=lambda r: r["name"]),
     }
+
+
+@transaction.atomic
+def update_task(actor, task, data):
+    """Topshiruvchi (yoki admin) topshiriq maydonlarini o‘zgartiradi, o‘zgarishlar tarixga yoziladi."""
+    if not (actor.is_staff or task.creator_id == actor.pk):
+        raise PermissionDenied("Faqat topshiruvchi topshiriqni tahrirlay oladi.")
+    if task.is_closed:
+        raise ValidationError({"detail": "Yopilgan topshiriqni tahrirlab bo‘lmaydi."})
+
+    labels = {"title": "nomi", "description": "tavsif", "priority": "ustuvorlik", "due_date": "muddat"}
+    changed = []
+    for field, label in labels.items():
+        if field in data and getattr(task, field) != data[field]:
+            setattr(task, field, data[field])
+            changed.append(label)
+    if not changed:
+        return task
+
+    task.save()
+    log(task, actor, "edited", "O‘zgartirildi: " + ", ".join(changed))
+    for assignment in task.assignments.select_related("employee"):
+        if assignment.employee_id != actor.pk:
+            notify(assignment.employee, task, f"Topshiriq o‘zgartirildi: {task.title}")
+    return task
+
+
+def notify_task_participants(task, actor, message):
+    recipients = {a.employee_id for a in task.assignments.all()}
+    if task.creator_id:
+        recipients.add(task.creator_id)
+    recipients.discard(actor.pk)
+    for user in User.objects.filter(pk__in=recipients):
+        notify(user, task, message)

@@ -1,3 +1,14 @@
+x-backend-env: &backend-env
+  DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?DJANGO_SECRET_KEY .env faylida ko‘rsatilishi shart}
+  DJANGO_DEBUG: "0"
+  DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
+  TASKFLOW_TOKEN_TTL_HOURS: ${TASKFLOW_TOKEN_TTL_HOURS:-12}
+  POSTGRES_DB: ${POSTGRES_DB:-taskflow}
+  POSTGRES_USER: ${POSTGRES_USER:-taskflow}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD .env faylida ko‘rsatilishi shart}
+  POSTGRES_HOST: db
+  POSTGRES_PORT: "5432"
+
 services:
   db:
     image: postgres:16-alpine
@@ -21,16 +32,20 @@ services:
       db:
         condition: service_healthy
     environment:
-      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?DJANGO_SECRET_KEY .env faylida ko‘rsatilishi shart}
-      DJANGO_DEBUG: "0"
-      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
-      POSTGRES_DB: ${POSTGRES_DB:-taskflow}
-      POSTGRES_USER: ${POSTGRES_USER:-taskflow}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_HOST: db
-      POSTGRES_PORT: "5432"
+      <<: *backend-env
     expose:
       - "8000"
+
+  # Muddati o‘tgan topshiriqlar uchun kuniga bir marta eslatma
+  scheduler:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      <<: *backend-env
+    command: ["sh", "-c", "while true; do python manage.py notify_overdue; sleep 86400; done"]
 
   web:
     build: ./frontend
@@ -39,6 +54,9 @@ services:
       - backend
     ports:
       - "${WEB_PORT:-80}:80"
+      - "${WEB_HTTPS_PORT:-443}:443"
+    volumes:
+      - ./certs:/etc/nginx/certs:ro
 
 volumes:
   pgdata:

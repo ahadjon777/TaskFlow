@@ -388,3 +388,18 @@ tr.clickable:hover td:first-child { box-shadow: inset 3px 0 0 var(--stamp); }
 .notif-msg { grid-column: 1; }
 
 .small-link { font-size: 14px; }
+
+/* Mobil: menyu bitta qatorda, gorizontal aylantiriladi */
+@media (max-width: 720px) {
+  .topbar { gap: 10px; }
+  .topbar nav {
+    order: 3;
+    width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 6px 18px;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+  }
+  .topbar nav a { white-space: nowrap; }
+}

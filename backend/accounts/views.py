@@ -3,8 +3,10 @@ from rest_framework import status
 from rest_framework.authtoken.models import Token
 from rest_framework.decorators import api_view, authentication_classes, permission_classes
 from django.db.models import Q
+from rest_framework.exceptions import ValidationError
 from rest_framework.generics import (
     ListAPIView, ListCreateAPIView, RetrieveAPIView, RetrieveUpdateAPIView,
+    RetrieveUpdateDestroyAPIView,
 )
 from rest_framework.permissions import AllowAny, IsAdminUser
 from rest_framework.response import Response
@@ -13,7 +15,7 @@ from rest_framework.views import APIView
 from .models import Department, Position, User
 from .serializers import (
     DepartmentSerializer, EmployeeAdminSerializer, EmployeeSerializer, PasswordChangeSerializer,
-    PositionSerializer, UserSerializer,
+    PositionSerializer, TeamEmployeeSerializer, UserSerializer,
 )
 
 
@@ -35,7 +37,9 @@ class LoginView(APIView):
         if user is None or not user.is_active:
             return Response({"detail": "Login yoki parol noto‘g‘ri."},
                             status=status.HTTP_400_BAD_REQUEST)
-        token, _ = Token.objects.get_or_create(user=user)
+        # Har bir kirishda yangi token: eski sessiya bekor qilinadi, muddat yangilanadi
+        Token.objects.filter(user=user).delete()
+        token = Token.objects.create(user=user)
         return Response({"token": token.key, "user": UserSerializer(user).data})
 
 
@@ -127,5 +131,53 @@ class PasswordChangeView(APIView):
         serializer = PasswordChangeSerializer(data=request.data, context={"request": request})
         serializer.is_valid(raise_exception=True)
         request.user.set_password(serializer.validated_data["new_password"])
+        request.user.must_change_password = False
         request.user.save()
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class AdminDepartmentDetailView(RetrieveUpdateDestroyAPIView):
+    permission_classes = [IsAdminUser]
+    serializer_class = DepartmentSerializer
+    queryset = Department.objects.all()
+
+    def perform_destroy(self, instance):
+        if instance.employees.exists() or instance.children.exists():
+            raise ValidationError(
+                "Bu bo‘limda xodim yoki ichki bo‘lim bor. Avval ularni boshqa joyga o‘tkazing.")
+        instance.delete()
+
+
+class AdminPositionDetailView(RetrieveUpdateDestroyAPIView):
+    permission_classes = [IsAdminUser]
+    serializer_class = PositionSerializer
+    queryset = Position.objects.all()
+
+    def perform_destroy(self, instance):
+        if instance.employees.exists():
+            raise ValidationError(
+                "Bu lavozimda xodim bor. Avval xodimlarning lavozimini o‘zgartiring.")
+        instance.delete()
+
+
+class TeamEmployeeListCreateView(ListCreateAPIView):
+    """Rahbar o‘z jamoasini (bevosita va bilvosita bo‘ysunuvchilar) ko‘radi va xodim qo‘shadi."""
+    serializer_class = TeamEmployeeSerializer
+
+    def get_queryset(self):
+        ids = self.request.user.get_subordinate_ids()
+        return (User.objects.filter(pk__in=ids)
+                .select_related("position").order_by("full_name", "username"))
+
+    def create(self, request, *args, **kwargs):
+        if not request.user.position_id:
+            raise ValidationError("Sizga lavozim belgilanmagan, jamoa yarata olmaysiz.")
+        return super().create(request, *args, **kwargs)
+
+
+class TeamEmployeeDetailView(RetrieveUpdateAPIView):
+    serializer_class = TeamEmployeeSerializer
+
+    def get_queryset(self):
+        ids = self.request.user.get_subordinate_ids()
+        return User.objects.filter(pk__in=ids).select_related("position")

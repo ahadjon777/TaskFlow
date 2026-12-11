@@ -13,3 +13,6 @@ frontend/dist/
 .env
 .DS_Store
 Thumbs.db
+# Sertifikat va zaxiralar (maxfiy)
+certs/
+backups/

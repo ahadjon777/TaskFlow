@@ -1,9 +1,11 @@
 from django.urls import path
 
 from .views import (
-    AdminDepartmentListCreateView, AdminEmployeeDetailView, AdminEmployeeListCreateView,
-    AdminPositionListCreateView, AssignableEmployeeListView, DepartmentListView,
-    EmployeeListView, LoginView, LogoutView, MeView, PasswordChangeView, PositionListView,
+    AdminDepartmentDetailView, AdminDepartmentListCreateView, AdminEmployeeDetailView,
+    AdminEmployeeListCreateView, AdminPositionDetailView, AdminPositionListCreateView,
+    AssignableEmployeeListView, DepartmentListView, EmployeeListView, LoginView, LogoutView,
+    MeView, PasswordChangeView, PositionListView, TeamEmployeeDetailView,
+    TeamEmployeeListCreateView,
 )
 
 urlpatterns = [
@@ -19,4 +21,8 @@ urlpatterns = [
     path("admin/employees/<int:pk>/", AdminEmployeeDetailView.as_view(), name="admin-employee-detail"),
     path("admin/departments/", AdminDepartmentListCreateView.as_view(), name="admin-departments"),
     path("admin/positions/", AdminPositionListCreateView.as_view(), name="admin-positions"),
+    path("admin/positions/<int:pk>/", AdminPositionDetailView.as_view(), name="admin-position-detail"),
+    path("admin/departments/<int:pk>/", AdminDepartmentDetailView.as_view(), name="admin-department-detail"),
+    path("team/employees/", TeamEmployeeListCreateView.as_view(), name="team-employees"),
+    path("team/employees/<int:pk>/", TeamEmployeeDetailView.as_view(), name="team-employee-detail"),
 ]

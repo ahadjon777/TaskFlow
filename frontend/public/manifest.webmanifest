@@ -1,0 +1,13 @@
+{
+  "name": "TaskFlow",
+  "short_name": "TaskFlow",
+  "description": "Topshiriqlar jurnali — xodimlarga topshiriq berish va nazorat qilish",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f2ede1",
+  "theme_color": "#1e2822",
+  "lang": "uz",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

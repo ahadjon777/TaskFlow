@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Task, TaskAssignment, TaskHistory
+from .models import Task, TaskAssignment, TaskComment, TaskHistory
 
 
 class AssignmentInline(admin.TabularInline):
@@ -20,3 +20,8 @@ class TaskAdmin(admin.ModelAdmin):
 class TaskHistoryAdmin(admin.ModelAdmin):
     list_display = ("task", "actor", "action", "message", "created_at")
     list_filter = ("action",)
+
+
+@admin.register(TaskComment)
+class TaskCommentAdmin(admin.ModelAdmin):
+    list_display = ("task", "author", "created_at")

@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import Priority, Status, Task, TaskAssignment, TaskHistory
+from .models import Priority, Status, Task, TaskAssignment, TaskComment, TaskHistory
 from .services import can_manage_task, can_update_assignment, visible_tasks
 
 
@@ -66,7 +66,7 @@ class TaskDetailSerializer(TaskListSerializer):
     class Meta(TaskListSerializer.Meta):
         fields = TaskListSerializer.Meta.fields + [
             "description", "assignments", "history", "delegated",
-            "can_manage", "can_cancel",
+            "can_manage", "can_cancel", "can_edit",
         ]
 
     def get_delegated(self, obj):
@@ -78,6 +78,12 @@ class TaskDetailSerializer(TaskListSerializer):
         return can_manage_task(request.user, obj)
 
     def get_can_cancel(self, obj):
+        user = self.context["request"].user
+        return (user.is_staff or obj.creator_id == user.pk) and not obj.is_closed
+
+    can_edit = serializers.SerializerMethodField()
+
+    def get_can_edit(self, obj):
         user = self.context["request"].user
         return (user.is_staff or obj.creator_id == user.pk) and not obj.is_closed
 
@@ -107,3 +113,27 @@ class StatusUpdateSerializer(serializers.Serializer):
         Status.NEW, Status.IN_PROGRESS, Status.DONE,
     ])
     employee_id = serializers.IntegerField(required=False, allow_null=True, default=None)
+
+
+class TaskUpdateSerializer(serializers.Serializer):
+    title = serializers.CharField(max_length=200, required=False)
+    description = serializers.CharField(required=False, allow_blank=True)
+    priority = serializers.ChoiceField(choices=Priority.choices, required=False)
+    due_date = serializers.DateField(required=False, allow_null=True)
+
+
+class TaskCommentSerializer(serializers.ModelSerializer):
+    author_name = serializers.SerializerMethodField()
+    is_mine = serializers.SerializerMethodField()
+
+    class Meta:
+        model = TaskComment
+        fields = ["id", "body", "author_name", "is_mine", "created_at"]
+        read_only_fields = ["id", "created_at"]
+
+    def get_author_name(self, obj):
+        return obj.author.display_name if obj.author_id else "O‘chirilgan foydalanuvchi"
+
+    def get_is_mine(self, obj):
+        request = self.context.get("request")
+        return bool(request and obj.author_id == request.user.pk)

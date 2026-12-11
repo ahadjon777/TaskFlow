@@ -25,18 +25,20 @@ function buildMessage(data) {
     .join("; ");
 }
 
+export function buildQuery(query) {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query || {})) {
+    if (value !== "" && value !== null && value !== undefined && value !== false) {
+      params.append(key, value === true ? "1" : value);
+    }
+  }
+  return params.toString();
+}
+
 export async function api(path, { method = "GET", body, query } = {}) {
   let url = `/api${path}`;
-  if (query) {
-    const params = new URLSearchParams();
-    for (const [key, value] of Object.entries(query)) {
-      if (value !== "" && value !== null && value !== undefined && value !== false) {
-        params.append(key, value === true ? "1" : value);
-      }
-    }
-    const qs = params.toString();
-    if (qs) url += `?${qs}`;
-  }
+  const qs = buildQuery(query);
+  if (qs) url += `?${qs}`;
 
   const headers = { Accept: "application/json" };
   const token = getToken();
@@ -55,6 +57,13 @@ export async function api(path, { method = "GET", body, query } = {}) {
     data = await response.json();
   } catch {
     data = null;
+  }
+  if (response.status === 401 && !path.startsWith("/auth/login")) {
+    // Sessiya tugagan: qayta kirishga yo‘naltiramiz
+    setToken(null);
+    if (typeof window !== "undefined" && window.location.pathname !== "/login") {
+      window.location.assign("/login");
+    }
   }
   if (!response.ok) {
     const error = new Error(buildMessage(data) || `Xatolik (${response.status})`);

@@ -1,7 +1,14 @@
 <script setup>
-import { reactive, ref } from "vue";
+import { onMounted, reactive, ref } from "vue";
+import { useRoute } from "vue-router";
 import { api } from "../api";
 import { session } from "../session";
+
+const route = useRoute();
+const required = ref(false);
+onMounted(() => {
+  required.value = Boolean(session.user?.must_change_password) || route.query.required === "1";
+});
 
 const form = reactive({ old_password: "", new_password: "", confirm: "" });
 const error = ref("");
@@ -22,6 +29,8 @@ async function submit() {
       body: { old_password: form.old_password, new_password: form.new_password },
     });
     success.value = "Parol yangilandi.";
+    if (session.user) session.user.must_change_password = false;
+    required.value = false;
     Object.assign(form, { old_password: "", new_password: "", confirm: "" });
   } catch (e) {
     error.value = e.message;
@@ -39,6 +48,9 @@ async function submit() {
     </div>
   </div>
 
+  <div v-if="required" class="error">
+    Bu sizning birinchi kirishingiz yoki parol administrator tomonidan berilgan. Davom etishdan oldin yangi parol o‘rnating.
+  </div>
   <div class="card" style="max-width: 480px">
     <h2>Parolni o‘zgartirish</h2>
     <div v-if="error" class="error">{{ error }}</div>

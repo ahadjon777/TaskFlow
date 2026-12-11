@@ -31,6 +31,8 @@ onUnmounted(() => clearInterval(timer));
           Bildirishnomalar
           <span v-if="session.unread" class="badge-count">{{ session.unread }}</span>
         </RouterLink>
+        <RouterLink to="/sxema">Sxema</RouterLink>
+        <RouterLink v-if="session.user.has_team" to="/jamoa">Jamoam</RouterLink>
         <template v-if="session.user.is_staff">
           <RouterLink to="/xodimlar">Xodimlar</RouterLink>
           <RouterLink to="/tuzilma">Tuzilma</RouterLink>

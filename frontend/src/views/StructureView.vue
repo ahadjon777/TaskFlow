@@ -2,6 +2,8 @@
 import { onMounted, reactive, ref } from "vue";
 import { api } from "../api";
 
+const editing = ref(null); // { kind: 'pos'|'dept', id, name, level, parent }
+
 const departments = ref([]);
 const positions = ref([]);
 const error = ref("");
@@ -57,6 +59,40 @@ async function addPosition() {
   }
 }
 
+function startEdit(kind, item) {
+  error.value = "";
+  editing.value = kind === "pos"
+    ? { kind, id: item.id, name: item.name, level: item.level }
+    : { kind, id: item.id, name: item.name, parent: item.parent || "" };
+}
+
+async function saveEdit() {
+  error.value = "";
+  const e = editing.value;
+  try {
+    if (e.kind === "pos") {
+      await api(`/admin/positions/${e.id}/`, { method: "PATCH", body: { name: e.name.trim(), level: Number(e.level) } });
+    } else {
+      await api(`/admin/departments/${e.id}/`, { method: "PATCH", body: { name: e.name.trim(), parent: e.parent || null } });
+    }
+    editing.value = null;
+    await load();
+  } catch (err) {
+    error.value = err.message;
+  }
+}
+
+async function remove(kind, item) {
+  if (!window.confirm(`«${item.name}» ni o‘chirasizmi?`)) return;
+  error.value = "";
+  try {
+    await api(`/admin/${kind === "pos" ? "positions" : "departments"}/${item.id}/`, { method: "DELETE" });
+    await load();
+  } catch (err) {
+    error.value = err.message;
+  }
+}
+
 onMounted(load);
 </script>
 
@@ -77,9 +113,25 @@ onMounted(load);
         Daraja qancha katta bo‘lsa, lavozim shuncha yuqori. Rahbar faqat o‘zidan past darajadagi xodimga topshiriq beradi.
       </p>
       <table v-if="positions.length">
-        <thead><tr><th>Lavozim</th><th>Daraja</th></tr></thead>
+        <thead><tr><th>Lavozim</th><th>Daraja</th><th></th></tr></thead>
         <tbody>
-          <tr v-for="p in positions" :key="p.id"><td>{{ p.name }}</td><td>{{ p.level }}</td></tr>
+          <template v-for="p in positions" :key="p.id">
+            <tr v-if="!(editing && editing.kind === 'pos' && editing.id === p.id)">
+              <td>{{ p.name }}</td><td>{{ p.level }}</td>
+              <td class="actions">
+                <button class="btn ghost small" @click="startEdit('pos', p)">Tahrirlash</button>
+                <button class="btn danger small" @click="remove('pos', p)">O‘chirish</button>
+              </td>
+            </tr>
+            <tr v-else>
+              <td><input v-model="editing.name" aria-label="Lavozim nomi" /></td>
+              <td><input v-model="editing.level" type="number" min="0" max="999" aria-label="Daraja" /></td>
+              <td class="actions">
+                <button class="btn small" @click="saveEdit">Saqlash</button>
+                <button class="btn ghost small" @click="editing = null">Bekor</button>
+              </td>
+            </tr>
+          </template>
         </tbody>
       </table>
       <div v-else class="empty">Lavozim yo‘q. Quyida qo‘shing.</div>
@@ -99,12 +151,31 @@ onMounted(load);
     <div class="card">
       <h2>Bo‘limlar</h2>
       <table v-if="departments.length">
-        <thead><tr><th>Bo‘lim</th><th>Ota bo‘lim</th></tr></thead>
+        <thead><tr><th>Bo‘lim</th><th>Ota bo‘lim</th><th></th></tr></thead>
         <tbody>
-          <tr v-for="d in departments" :key="d.id">
-            <td>{{ d.name }}</td>
-            <td class="muted">{{ departments.find((x) => x.id === d.parent)?.name || "—" }}</td>
-          </tr>
+          <template v-for="d in departments" :key="d.id">
+            <tr v-if="!(editing && editing.kind === 'dept' && editing.id === d.id)">
+              <td>{{ d.name }}</td>
+              <td class="muted">{{ departments.find((x) => x.id === d.parent)?.name || "—" }}</td>
+              <td class="actions">
+                <button class="btn ghost small" @click="startEdit('dept', d)">Tahrirlash</button>
+                <button class="btn danger small" @click="remove('dept', d)">O‘chirish</button>
+              </td>
+            </tr>
+            <tr v-else>
+              <td><input v-model="editing.name" aria-label="Bo‘lim nomi" /></td>
+              <td>
+                <select v-model="editing.parent" aria-label="Ota bo‘lim">
+                  <option value="">Yo‘q</option>
+                  <option v-for="x in departments.filter((o) => o.id !== d.id)" :key="x.id" :value="x.id">{{ x.name }}</option>
+                </select>
+              </td>
+              <td class="actions">
+                <button class="btn small" @click="saveEdit">Saqlash</button>
+                <button class="btn ghost small" @click="editing = null">Bekor</button>
+              </td>
+            </tr>
+          </template>
         </tbody>
       </table>
       <div v-else class="empty">Bo‘lim yo‘q. Quyida qo‘shing.</div>

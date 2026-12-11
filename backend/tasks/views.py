@@ -1,16 +1,21 @@
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
-from rest_framework.generics import ListCreateAPIView, RetrieveAPIView
+from rest_framework.exceptions import ValidationError
+from rest_framework.generics import ListCreateAPIView, ListAPIView, RetrieveAPIView
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework import status as http_status
 
-from .models import Priority, Status, Task, TaskAssignment
+from .models import Priority, Status, Task, TaskAssignment, TaskComment
 from .serializers import (
-    StatusUpdateSerializer, TaskCreateSerializer, TaskDetailSerializer, TaskListSerializer,
+    StatusUpdateSerializer, TaskCommentSerializer, TaskCreateSerializer, TaskDetailSerializer,
+    TaskListSerializer, TaskUpdateSerializer,
 )
-from .services import cancel_task, create_task, set_assignment_status, summary_for, visible_tasks
+from .services import (
+    cancel_task, create_task, notify_task_participants, set_assignment_status, summary_for,
+    update_task, visible_tasks,
+)
 
 
 def _detail_queryset():
@@ -70,6 +75,39 @@ class TaskDetailView(RetrieveAPIView):
 
     def get_queryset(self):
         return _detail_queryset().filter(pk__in=visible_tasks(self.request.user).values("pk"))
+
+    def patch(self, request, pk):
+        task = get_object_or_404(visible_tasks(request.user), pk=pk)
+        serializer = TaskUpdateSerializer(data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        update_task(request.user, task, serializer.validated_data)
+        return _detail_response(task.pk, request)
+
+
+class TaskCommentListCreateView(ListAPIView):
+    serializer_class = TaskCommentSerializer
+    pagination_class = None
+
+    def get_task(self):
+        return get_object_or_404(visible_tasks(self.request.user), pk=self.kwargs["pk"])
+
+    def get_queryset(self):
+        return TaskComment.objects.filter(task=self.get_task()).select_related("author")
+
+    def get_serializer_context(self):
+        return {"request": self.request}
+
+    def post(self, request, pk):
+        task = get_object_or_404(visible_tasks(request.user), pk=pk)
+        if task.is_closed:
+            raise ValidationError({"detail": "Yopilgan topshiriqqa izoh yozib bo‘lmaydi."})
+        serializer = TaskCommentSerializer(data=request.data, context={"request": request})
+        serializer.is_valid(raise_exception=True)
+        comment = serializer.save(task=task, author=request.user)
+        notify_task_participants(task, request.user,
+                                 f"Yangi izoh: {task.title} ({request.user.display_name})")
+        return Response(TaskCommentSerializer(comment, context={"request": request}).data,
+                        status=http_status.HTTP_201_CREATED)
 
 
 class TaskStatusView(APIView):

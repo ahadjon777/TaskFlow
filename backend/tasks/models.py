@@ -41,6 +41,10 @@ class Task(models.Model):
         ordering = ["-created_at", "-id"]
         verbose_name = "Topshiriq"
         verbose_name_plural = "Topshiriqlar"
+        indexes = [
+            models.Index(fields=["status", "due_date"], name="task_status_due_idx"),
+            models.Index(fields=["created_at"], name="task_created_idx"),
+        ]
 
     def __str__(self):
         return self.title
@@ -94,3 +98,20 @@ class TaskHistory(models.Model):
 
     def __str__(self):
         return f"{self.task}: {self.message}"
+
+
+class TaskComment(models.Model):
+    task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name="comments")
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+",
+    )
+    body = models.TextField("Izoh", max_length=2000)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at", "id"]
+        verbose_name = "Izoh"
+        verbose_name_plural = "Izohlar"
+
+    def __str__(self):
+        return f"{self.task}: {self.body[:40]}"

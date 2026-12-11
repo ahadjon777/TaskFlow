@@ -1,5 +1,8 @@
 import os
+import sys
 from pathlib import Path
+
+from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -8,8 +11,19 @@ def env_bool(name, default=False):
     return os.environ.get(name, str(default)).lower() in ("1", "true", "yes", "on")
 
 
-SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "dev-only-insecure-key-change-me")
 DEBUG = env_bool("DJANGO_DEBUG", False)
+
+_DEV_ONLY_KEY = "dev-only-insecure-key-change-me"
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "")
+if not SECRET_KEY:
+    # Ishlab chiqarishda kalit majburiy. Faqat sinov va yig‘ish (collectstatic) paytida zaxira kalit ishlatiladi.
+    _SAFE_CONTEXT = DEBUG or "test" in sys.argv or "collectstatic" in sys.argv
+    if not _SAFE_CONTEXT:
+        raise ImproperlyConfigured(
+            "DJANGO_SECRET_KEY o‘rnatilmagan. .env faylida uzun tasodifiy kalit yozing.")
+    SECRET_KEY = _DEV_ONLY_KEY
+
+TOKEN_TTL_HOURS = int(os.environ.get("TASKFLOW_TOKEN_TTL_HOURS", "12"))
 ALLOWED_HOSTS = [h.strip() for h in os.environ.get(
     "DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,[::1]").split(",") if h.strip()]
 CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.environ.get(
@@ -102,7 +116,7 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
-        "rest_framework.authentication.TokenAuthentication",
+        "accounts.authentication.ExpiringTokenAuthentication",
     ],
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.IsAuthenticated",
@@ -112,6 +126,7 @@ REST_FRAMEWORK = {
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
 }
 
-SECURE_PROXY_SSL_HEADER = None
+# nginx HTTPS ni tugatadi va X-Forwarded-Proto yuboradi (backend faqat ichki tarmoqda)
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SESSION_COOKIE_HTTPONLY = True
 CSRF_COOKIE_HTTPONLY = False

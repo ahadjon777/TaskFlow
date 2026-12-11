@@ -23,7 +23,12 @@ doimiy internet talab qilinmaydi.
   hammasi bajarilgach umumiy topshiriq avtomatik «Bajarilgan» bo‘ladi
 - Delegatsiya: bajaruvchi o‘z topshirig‘ini quyi lavozimdagi xodimga qism sifatida beradi
 - Holatlar: yangi, jarayonda, bajarilgan, bekor qilingan; muddati o‘tganlar ajratib ko‘rsatiladi
-- Tarix (har bir o‘zgarish qayd etiladi), bildirishnomalar, qidiruv va filtrlar
+- Topshiriqni tahrirlash (muddatni uzaytirish ham), izohlar, bildirishnomalar, qidiruv va filtrlar
+- Rahbar o‘z jamoasiga xodim qo‘shadi va boshqaradi; «Sxema» da kim kimga bo‘ysunishi ko‘rinadi
+- Administrator: xodimlar, bo‘lim va lavozimlarni boshqaradi (tahrirlash, o‘chirish — ishlatilmayotganlari)
+- Birinchi kirishda parolni almashtirish; har bir kirishda yangi sessiya, muddat 12 soat (sozlanadi)
+- HTTPS (nginx), kuniga bir marta avtomatik eslatma, zaxira nusxa skripti
+- Web ilovani kompyuterga o‘rnatish mumkin (PWA): brauzerda «Ilovani o‘rnatish»
 - Hisobot: holatlar kesimi, muddati o‘tganlar, o‘z vaqtida bajarilish foizi, xodimlar kesimi
 
 ## Tezkor ishga tushirish (Docker, server uchun)
@@ -37,30 +42,43 @@ doimiy internet talab qilinmaydi.
    ```bash
    cp .env.example .env
    ```
-   Kamida `DJANGO_SECRET_KEY`, `POSTGRES_PASSWORD` va serverning LAN IP manzilini
-   (`DJANGO_ALLOWED_HOSTS`) o‘rnating.
-3. Ishga tushiring:
+   Kamida `DJANGO_SECRET_KEY` (uzun tasodifiy matn), `POSTGRES_PASSWORD` va serverning
+   LAN IP manzilini (`DJANGO_ALLOWED_HOSTS`) o‘rnating. Kalit bo‘lmasa, tizim ishga tushmaydi.
+3. HTTPS sertifikat yarating (bir marta):
+   ```powershell
+   .\scripts\gen-cert.ps1 -ServerIp 192.168.1.10
+   ```
+   Linux/macOS: `./scripts/gen-cert.sh 192.168.1.10`
+4. Ishga tushiring:
    ```bash
    docker compose up -d --build
    ```
-4. Birinchi administrator yarating:
+5. Birinchi administrator yarating (u xodimlar va tuzilmani boshqaradi):
    ```bash
    docker compose exec backend python manage.py createsuperuser
    ```
-5. (Ixtiyoriy) Sinov uchun demo ma’lumotlar:
-   ```bash
-   docker compose exec backend python manage.py seed_demo
-   ```
-   Demo parol: `demo12345` — **darhol o‘zgartiring**.
 
-Brauzerda `http://<server-IP>/` manziliga kiring. Administrator paneli: `http://<server-IP>/admin/`.
+Brauzerda `https://<server-IP>/` manziliga kiring. Sertifikat o‘z-o‘zidan imzolangan bo‘lgani uchun
+brauzer ogohlantirishi chiqadi — bu normal, ishonch bildiring yoki `certs\server.crt` ni o‘rnating.
+Administrator paneli: `https://<server-IP>/admin/`.
 
-### Muddati o‘tgan topshiriqlar uchun eslatma (ixtiyoriy)
-
-Har kuni bir marta ishlatish uchun serverning cron yoki Windows Task Scheduler ga qo‘shing:
+Sinov ma’lumotlari (faqat sinov uchun, productionda kerak emas):
 ```bash
-docker compose exec backend python manage.py notify_overdue
+docker compose exec backend python manage.py seed_demo --yes
 ```
+Demo hisoblar birinchi kirishda parolni almashtirishga majbur qiladi.
+
+### Avtomatik eslatmalar
+
+`scheduler` xizmati muddati o‘tgan topshiriqlar bo‘yicha eslatmani kuniga bir marta o‘zi yuboradi.
+
+### Zaxira nusxa
+
+```powershell
+.\scripts\backup.ps1        # backups\ papkasiga; 14 kunlik nusxalar saqlanadi
+```
+Tiklash (pg_restore): `docker compose exec -T db pg_restore -U taskflow -d taskflow --clean < backups\FAYL.dump`
+Zaxirani muntazam (masalan, har kuni) Windows Task Scheduler orqali ishga tushiring.
 
 ## Lokal ishlab chiqish (Windows / Linux)
 
@@ -71,17 +89,20 @@ python -m venv .venv
 # Windows: .venv\Scripts\activate    Linux/macOS: source .venv/bin/activate
 pip install -r requirements.txt
 python manage.py migrate
-python manage.py seed_demo          # ixtiyoriy
+python manage.py seed_demo --yes    # ixtiyoriy (sinov uchun)
 python manage.py createsuperuser    # ixtiyoriy
 python manage.py runserver          # http://127.0.0.1:8000
 ```
+Lokal ishlab chiqishda `DJANGO_DEBUG=1` o‘rnating (aks holda `DJANGO_SECRET_KEY` talab qilinadi).
 Standart holatda SQLite ishlatiladi. PostgreSQL bilan ishlash uchun `POSTGRES_DB`,
 `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST` o‘zgaruvchilarini o‘rnating.
 
 Testlar:
 ```bash
 cd backend
-python manage.py test
+python manage.py test          # 47 ta backend testi
+cd ../frontend
+npm test                       # frontend birlik testlari
 ```
 
 ### Frontend
@@ -90,6 +111,7 @@ cd frontend
 npm install
 npm run dev        # http://localhost:5173 (so‘rovlar backendga yo‘naltiriladi)
 npm run build      # ishlab chiqarish uchun dist/ papkasi
+npm test           # birlik testlari
 ```
 
 ## API (qisqacha)
@@ -107,6 +129,12 @@ npm run build      # ishlab chiqarish uchun dist/ papkasi
 | GET | `/api/reports/summary/` | Hisobot |
 | GET | `/api/notifications/` | Bildirishnomalar (`unread=1`) |
 | GET | `/api/notifications/unread-count/` | O‘qilmaganlar soni |
+| PATCH | `/api/tasks/{id}/` | Topshiriqni tahrirlash (topshiruvchi yoki admin) |
+| GET, POST | `/api/tasks/{id}/comments/` | Izohlar |
+| GET, POST | `/api/team/employees/` | Rahbar jamoasi: ro‘yxat va yangi xodim |
+| PATCH | `/api/team/employees/{id}/` | Jamoa a’zosini tahrirlash (faollashtirish/nofaollashtirish) |
+| POST | `/api/auth/password/` | Parolni o‘zgartirish |
+| GET, POST | `/api/admin/employees/` | Admin: xodimlar (faqat administrator) |
 
 Autentifikatsiya: `Authorization: Token <token>` sarlavhasi.
 
@@ -116,9 +144,10 @@ Autentifikatsiya: `Authorization: Token <token>` sarlavhasi.
 backend/
   config/        Django sozlamalari, URL lar
   accounts/      Foydalanuvchi, bo‘lim, lavozim, rahbar bog‘lanishi, login
-  tasks/         Topshiriq, ijro, tarix, biznes qoidalari (services.py), API, testlar
+  tasks/         Topshiriq, ijro, izoh, tarix, biznes qoidalari (services.py), API, testlar
   notifications/ Bildirishnomalar
 frontend/
   src/views/     Sahifalar (login, boshqaruv paneli, topshiriqlar, batafsil, bildirishnomalar)
 docker-compose.yml
+scripts/       HTTPS sertifikat, zaxira nusxa
 ```

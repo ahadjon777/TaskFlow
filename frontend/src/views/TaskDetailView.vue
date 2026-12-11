@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref, watch } from "vue";
+import { computed, onMounted, reactive, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import { api } from "../api";
 import { formatDate, formatDateTime, PRIORITY_LABELS, STATUS_LABELS } from "../labels";
@@ -12,6 +12,10 @@ const error = ref("");
 const busy = ref(false);
 const stampKey = ref(0);
 const pressing = ref(false);
+const comments = ref([]);
+const commentForm = reactive({ body: "" });
+const commentError = ref("");
+const commentSaving = ref(false);
 
 const STATUS_ACTIONS = [
   { value: "in_progress", label: "Jarayonga olish" },
@@ -69,8 +73,41 @@ async function cancel() {
   }
 }
 
-onMounted(load);
-watch(() => props.id, load);
+async function loadComments() {
+  try {
+    comments.value = await api(`/tasks/${props.id}/comments/`);
+  } catch (e) {
+    commentError.value = e.message;
+  }
+}
+
+async function addComment() {
+  const body = commentForm.body.trim();
+  if (!body) return;
+  commentError.value = "";
+  commentSaving.value = true;
+  try {
+    const created = await api(`/tasks/${props.id}/comments/`, { method: "POST", body: { body } });
+    comments.value.push(created);
+    commentForm.body = "";
+  } catch (e) {
+    commentError.value = e.message;
+  } finally {
+    commentSaving.value = false;
+  }
+}
+
+function formatWhen(value) {
+  return formatDateTime(value);
+}
+
+function loadAll() {
+  load();
+  loadComments();
+}
+
+onMounted(loadAll);
+watch(() => props.id, loadAll);
 </script>
 
 <template>
@@ -79,6 +116,9 @@ watch(() => props.id, load);
     <div class="actions" style="justify-content: space-between; margin-bottom: 10px">
       <router-link to="/tasks">← Jurnalga qaytish</router-link>
       <div class="actions">
+        <button v-if="task.can_edit" class="btn ghost small" @click="router.push(`/tasks/${task.id}/edit`)">
+          Tahrirlash
+        </button>
         <button v-if="canDelegate" class="btn ghost small" @click="router.push(`/tasks/new?parent=${task.id}`)">
           Qism topshiriq
         </button>
@@ -152,6 +192,30 @@ watch(() => props.id, load);
     </div>
 
     <div class="card">
+      <h2>Izohlar</h2>
+      <p v-if="!comments.length" class="muted">Hali izoh yo‘q. Savol yoki yangilikni shu yerga yozing.</p>
+      <ul v-else class="comments">
+        <li v-for="c in comments" :key="c.id" :class="{ mine: c.is_mine }">
+          <div class="comment-head">
+            <strong>{{ c.author_name }}</strong>
+            <span class="regno" style="margin: 0">{{ formatWhen(c.created_at) }}</span>
+          </div>
+          <div class="comment-body">{{ c.body }}</div>
+        </li>
+      </ul>
+      <div v-if="commentError" class="error" style="margin-top: 12px">{{ commentError }}</div>
+      <form v-if="task.status !== 'cancelled' && task.status !== 'done'" class="comment-form" @submit.prevent="addComment">
+        <label for="cb">Yangi izoh</label>
+        <textarea id="cb" v-model="commentForm.body" maxlength="2000" placeholder="Holat, savol yoki natija…"></textarea>
+        <div class="actions" style="justify-content: flex-end; margin-top: 8px">
+          <button class="btn" type="submit" :disabled="commentSaving || !commentForm.body.trim()">
+            {{ commentSaving ? "Yuborilmoqda…" : "Izohni yuborish" }}
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
       <h2>Yozuvlar tarixi</h2>
       <ol class="history">
         <li v-for="h in task.history" :key="h.id">
@@ -164,6 +228,13 @@ watch(() => props.id, load);
 </template>
 
 <style scoped>
+.comments { list-style: none; margin: 0; padding: 0; }
+.comments li { padding: 12px 0; border-bottom: 1px dotted var(--rule); }
+.comments li:last-child { border-bottom: none; }
+.comments li.mine .comment-body { border-left: 3px solid var(--ink); padding-left: 12px; }
+.comment-head { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
+.comment-body { white-space: pre-wrap; margin-top: 4px; }
+.comment-form { margin-top: 16px; }
 .history { list-style: none; margin: 0; padding: 0; }
 .history li {
   display: grid;

@@ -12,13 +12,18 @@ class UserSerializer(serializers.ModelSerializer):
     department = serializers.SerializerMethodField()
     manager_id = serializers.IntegerField(read_only=True, allow_null=True)
     manager_name = serializers.SerializerMethodField()
+    has_team = serializers.SerializerMethodField()
 
     class Meta:
         model = User
         fields = [
             "id", "username", "display_name", "position", "position_level",
             "department", "manager_id", "manager_name", "is_staff",
+            "must_change_password", "has_team",
         ]
+
+    def get_has_team(self, obj):
+        return bool(obj.get_subordinate_ids())
 
     def get_position(self, obj):
         return obj.position.name if obj.position_id else None
@@ -34,10 +39,11 @@ class EmployeeSerializer(serializers.ModelSerializer):
     display_name = serializers.CharField(read_only=True)
     position = serializers.SerializerMethodField()
     department = serializers.SerializerMethodField()
+    manager_id = serializers.IntegerField(read_only=True, allow_null=True)
 
     class Meta:
         model = User
-        fields = ["id", "display_name", "position", "department"]
+        fields = ["id", "display_name", "position", "department", "manager_id", "is_active"]
 
     def get_position(self, obj):
         return obj.position.name if obj.position_id else None
@@ -114,6 +120,7 @@ class EmployeeAdminSerializer(serializers.ModelSerializer):
         password = validated_data.pop("password")
         user = User(**validated_data)
         user.set_password(password)
+        user.must_change_password = True
         user.save()
         return user
 
@@ -123,6 +130,7 @@ class EmployeeAdminSerializer(serializers.ModelSerializer):
             setattr(instance, field, value)
         if password:
             instance.set_password(password)
+            instance.must_change_password = True
         instance.save()
         return instance
 
@@ -140,3 +148,63 @@ class PasswordChangeSerializer(serializers.Serializer):
         except DjangoValidationError as exc:
             raise serializers.ValidationError({"new_password": list(exc.messages)})
         return attrs
+
+
+class TeamEmployeeSerializer(serializers.ModelSerializer):
+    """Rahbar o‘z jamoasiga xodim qo‘shishi va boshqarishi uchun."""
+    password = serializers.CharField(write_only=True, required=False,
+                                     style={"input_type": "password"})
+    display_name = serializers.CharField(read_only=True)
+    position = serializers.PrimaryKeyRelatedField(queryset=Position.objects.all())
+    position_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = User
+        fields = ["id", "username", "full_name", "display_name", "position", "position_name",
+                  "is_active", "password"]
+
+    def get_position_name(self, obj):
+        return obj.position.name if obj.position_id else None
+
+    def _check_position(self, value):
+        request = self.context["request"]
+        if value.level >= request.user.level:
+            raise serializers.ValidationError(
+                "Faqat o‘zingizdan past lavozimdagi xodimni biriktirishingiz mumkin.")
+        return value
+
+    def validate_position(self, value):
+        return self._check_position(value)
+
+    def validate(self, attrs):
+        if self.instance is None and not attrs.get("password"):
+            raise serializers.ValidationError({"password": "Yangi xodim uchun parol kiriting."})
+        password = attrs.get("password")
+        if password:
+            candidate = User(username=attrs.get("username", getattr(self.instance, "username", "")))
+            try:
+                validate_password(password, user=candidate)
+            except DjangoValidationError as exc:
+                raise serializers.ValidationError({"password": list(exc.messages)})
+        return attrs
+
+    def create(self, validated_data):
+        request = self.context["request"]
+        password = validated_data.pop("password")
+        user = User(**validated_data, manager=request.user, department=request.user.department)
+        user.set_password(password)
+        user.must_change_password = True
+        user.save()
+        return user
+
+    def update(self, instance, validated_data):
+        validated_data.pop("username", None)  # login yaratilgandan keyin o‘zgarmaydi
+        password = validated_data.pop("password", None)
+        for field, value in validated_data.items():
+            setattr(instance, field, value)
+        if password:
+            instance.set_password(password)
+            instance.must_change_password = True
+        instance.save()
+        return instance
+
