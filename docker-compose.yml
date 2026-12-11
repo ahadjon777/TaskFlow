@@ -36,7 +36,7 @@ services:
     expose:
       - "8000"
 
-  # Muddati o‘tgan topshiriqlar uchun kuniga bir marta eslatma
+  # Ovozli eslatmalar: muddati o‘tganlar kuniga 3 marta, bugun tugaydiganlar har 2 soatda
   scheduler:
     build: ./backend
     restart: unless-stopped
@@ -45,7 +45,8 @@ services:
         condition: service_healthy
     environment:
       <<: *backend-env
-    command: ["sh", "-c", "while true; do python manage.py notify_overdue; sleep 86400; done"]
+    # Har 10 daqiqada tekshiradi; eslatma vaqtlari (09/13/17 va 08-20 soat) ichida bir martalik yuboradi
+    command: ["sh", "-c", "while true; do python manage.py send_reminders; sleep 600; done"]
 
   web:
     build: ./frontend

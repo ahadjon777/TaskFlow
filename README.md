@@ -29,6 +29,7 @@ doimiy internet talab qilinmaydi.
 - Birinchi kirishda parolni almashtirish; har bir kirishda yangi sessiya, muddat 12 soat (sozlanadi)
 - HTTPS (nginx), kuniga bir marta avtomatik eslatma, zaxira nusxa skripti
 - Web ilovani kompyuterga o‘rnatish mumkin (PWA): brauzerda «Ilovani o‘rnatish»
+- Ovozli eslatmalar: muddati o‘tganlar kuniga 3 marta, bugun tugaydiganlar har 2 soatda; Windows agenti brauzer yopiq bo‘lsa ham ishlaydi
 - Hisobot: holatlar kesimi, muddati o‘tganlar, o‘z vaqtida bajarilish foizi, xodimlar kesimi
 
 ## Tezkor ishga tushirish (Docker, server uchun)
@@ -68,9 +69,14 @@ docker compose exec backend python manage.py seed_demo --yes
 ```
 Demo hisoblar birinchi kirishda parolni almashtirishga majbur qiladi.
 
-### Avtomatik eslatmalar
+### Ovozli eslatmalar
 
-`scheduler` xizmati muddati o‘tgan topshiriqlar bo‘yicha eslatmani kuniga bir marta o‘zi yuboradi.
+- `scheduler` xizmati har 10 daqiqada tekshiradi va quyidagilarni yuboradi:
+  - muddati o‘tgan topshiriqlar: kuniga 3 marta (09:00, 13:00, 17:00);
+  - muddat bugun tugaydigan topshiriqlar: 08:00 dan 20:00 gacha har 2 soatda.
+- Bildirishnomalar Windows tostida ovoz bilan chiqishi uchun har bir xodim kompyuterida
+  `desktop-agent` ni o‘rnatadi. Batafsil: `desktop-agent/README.md`.
+- Vaqtni sinash: `docker compose exec backend python manage.py send_reminders --now "2026-12-11 09:05"`
 
 ### Zaxira nusxa
 
@@ -100,7 +106,7 @@ Standart holatda SQLite ishlatiladi. PostgreSQL bilan ishlash uchun `POSTGRES_DB
 Testlar:
 ```bash
 cd backend
-python manage.py test          # 47 ta backend testi
+python manage.py test          # 55 ta backend testi
 cd ../frontend
 npm test                       # frontend birlik testlari
 ```
@@ -150,4 +156,5 @@ frontend/
   src/views/     Sahifalar (login, boshqaruv paneli, topshiriqlar, batafsil, bildirishnomalar)
 docker-compose.yml
 scripts/       HTTPS sertifikat, zaxira nusxa
+desktop-agent/ Windows ovozli bildirishnoma agenti
 ```

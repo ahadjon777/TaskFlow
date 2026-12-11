@@ -1,0 +1,6 @@
+{
+  "server": "https://192.168.0.52",
+  "username": "ism.familiya",
+  "password": "parolingiz",
+  "ca_cert": "C:\\Projects\\TaskFlow\\certs\\server.crt"
+}

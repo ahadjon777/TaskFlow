@@ -1,5 +1,9 @@
+from datetime import timedelta
+
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from rest_framework import status
+from rest_framework.exceptions import ValidationError
 from rest_framework.generics import ListAPIView
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -30,6 +34,27 @@ class NotificationReadView(APIView):
 class NotificationReadAllView(APIView):
     def post(self, request):
         Notification.objects.filter(recipient=request.user, is_read=False).update(is_read=True)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class DesktopPendingView(ListAPIView):
+    """Windows agent uchun: oxirgi 24 soatda hali ko‘rsatilmagan bildirishnomalar."""
+    serializer_class = NotificationSerializer
+    pagination_class = None
+
+    def get_queryset(self):
+        since = timezone.now() - timedelta(hours=24)
+        return (Notification.objects
+                .filter(recipient=self.request.user, desktop_delivered=False, created_at__gte=since)
+                .order_by("created_at", "id")[:50])
+
+
+class DesktopAckView(APIView):
+    def post(self, request):
+        ids = request.data.get("ids", [])
+        if not isinstance(ids, list) or not all(isinstance(i, int) for i in ids):
+            raise ValidationError({"ids": "Butun sonlar ro‘yxati kerak."})
+        Notification.objects.filter(recipient=request.user, pk__in=ids).update(desktop_delivered=True)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
