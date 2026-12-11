@@ -40,12 +40,12 @@ function regno(id) {
 
   <template v-if="summary">
     <div class="grid">
-      <div class="stat"><div class="value">{{ summary.total }}</div><div class="label">Jami yozuv</div></div>
-      <div class="stat"><div class="value">{{ summary.by_status.in_progress }}</div><div class="label">Jarayonda</div></div>
-      <div class="stat"><div class="value">{{ summary.by_status.new }}</div><div class="label">Yangi</div></div>
-      <div class="stat"><div class="value">{{ summary.by_status.done }}</div><div class="label">Bajarilgan</div></div>
-      <div class="stat"><div class="value overdue">{{ summary.overdue }}</div><div class="label">Muddati o‘tgan</div></div>
-      <div class="stat">
+      <div class="stat stat--total"><div class="value">{{ summary.total }}</div><div class="label">Jami yozuv</div></div>
+      <div class="stat stat--progress"><div class="value">{{ summary.by_status.in_progress }}</div><div class="label">Jarayonda</div></div>
+      <div class="stat stat--new"><div class="value">{{ summary.by_status.new }}</div><div class="label">Yangi</div></div>
+      <div class="stat stat--done"><div class="value">{{ summary.by_status.done }}</div><div class="label">Bajarilgan</div></div>
+      <div class="stat stat--overdue"><div class="value">{{ summary.overdue }}</div><div class="label">Muddati o‘tgan</div></div>
+      <div class="stat stat--ontime">
         <div class="value">{{ summary.on_time_rate === null ? "—" : summary.on_time_rate + "%" }}</div>
         <div class="label">Muddatida bajarilgan</div>
       </div>
