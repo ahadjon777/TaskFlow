@@ -2,14 +2,18 @@ from django.contrib.auth import authenticate
 from rest_framework import status
 from rest_framework.authtoken.models import Token
 from rest_framework.decorators import api_view, authentication_classes, permission_classes
-from rest_framework.generics import ListAPIView, RetrieveAPIView
-from rest_framework.permissions import AllowAny, IsAuthenticated
+from django.db.models import Q
+from rest_framework.generics import (
+    ListAPIView, ListCreateAPIView, RetrieveAPIView, RetrieveUpdateAPIView,
+)
+from rest_framework.permissions import AllowAny, IsAdminUser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .models import Department, Position, User
 from .serializers import (
-    DepartmentSerializer, EmployeeSerializer, PositionSerializer, UserSerializer,
+    DepartmentSerializer, EmployeeAdminSerializer, EmployeeSerializer, PasswordChangeSerializer,
+    PositionSerializer, UserSerializer,
 )
 
 
@@ -81,3 +85,47 @@ class PositionListView(ListAPIView):
     serializer_class = PositionSerializer
     queryset = Position.objects.all()
     pagination_class = None
+
+
+# ---------- Administrator: xodimlar va tuzilma boshqaruvi ----------
+
+class AdminEmployeeListCreateView(ListCreateAPIView):
+    permission_classes = [IsAdminUser]
+    serializer_class = EmployeeAdminSerializer
+
+    def get_queryset(self):
+        qs = User.objects.select_related("position", "department", "manager").order_by(
+            "full_name", "username")
+        q = self.request.query_params.get("q", "").strip()
+        if q:
+            qs = qs.filter(Q(full_name__icontains=q) | Q(username__icontains=q))
+        return qs
+
+
+class AdminEmployeeDetailView(RetrieveUpdateAPIView):
+    permission_classes = [IsAdminUser]
+    serializer_class = EmployeeAdminSerializer
+    queryset = User.objects.select_related("position", "department", "manager")
+
+
+class AdminDepartmentListCreateView(ListCreateAPIView):
+    permission_classes = [IsAdminUser]
+    serializer_class = DepartmentSerializer
+    queryset = Department.objects.all()
+    pagination_class = None
+
+
+class AdminPositionListCreateView(ListCreateAPIView):
+    permission_classes = [IsAdminUser]
+    serializer_class = PositionSerializer
+    queryset = Position.objects.all()
+    pagination_class = None
+
+
+class PasswordChangeView(APIView):
+    def post(self, request):
+        serializer = PasswordChangeSerializer(data=request.data, context={"request": request})
+        serializer.is_valid(raise_exception=True)
+        request.user.set_password(serializer.validated_data["new_password"])
+        request.user.save()
+        return Response(status=status.HTTP_204_NO_CONTENT)

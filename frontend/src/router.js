@@ -7,6 +7,10 @@ import TasksView from "./views/TasksView.vue";
 import TaskFormView from "./views/TaskFormView.vue";
 import TaskDetailView from "./views/TaskDetailView.vue";
 import NotificationsView from "./views/NotificationsView.vue";
+import EmployeesView from "./views/EmployeesView.vue";
+import EmployeeFormView from "./views/EmployeeFormView.vue";
+import StructureView from "./views/StructureView.vue";
+import ProfileView from "./views/ProfileView.vue";
 
 const router = createRouter({
   history: createWebHistory(),
@@ -17,6 +21,11 @@ const router = createRouter({
     { path: "/tasks/new", name: "task-new", component: TaskFormView },
     { path: "/tasks/:id", name: "task-detail", component: TaskDetailView, props: true },
     { path: "/notifications", name: "notifications", component: NotificationsView },
+    { path: "/profil", name: "profile", component: ProfileView },
+    { path: "/xodimlar", name: "employees", component: EmployeesView, meta: { staff: true } },
+    { path: "/xodimlar/new", name: "employee-new", component: EmployeeFormView, meta: { staff: true } },
+    { path: "/xodimlar/:id", name: "employee-edit", component: EmployeeFormView, props: true, meta: { staff: true } },
+    { path: "/tuzilma", name: "structure", component: StructureView, meta: { staff: true } },
     { path: "/:pathMatch(.*)*", redirect: "/" },
   ],
 });
@@ -42,6 +51,7 @@ router.beforeEach(async (to) => {
       return { name: "login" };
     }
   }
+  if (to.meta.staff && !session.user.is_staff) return { path: "/" };
   return true;
 });
 

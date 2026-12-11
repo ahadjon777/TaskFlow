@@ -1,0 +1,62 @@
+<script setup>
+import { reactive, ref } from "vue";
+import { api } from "../api";
+import { session } from "../session";
+
+const form = reactive({ old_password: "", new_password: "", confirm: "" });
+const error = ref("");
+const success = ref("");
+const saving = ref(false);
+
+async function submit() {
+  error.value = "";
+  success.value = "";
+  if (form.new_password !== form.confirm) {
+    error.value = "Yangi parol va tasdiqlash bir xil emas.";
+    return;
+  }
+  saving.value = true;
+  try {
+    await api("/auth/password/", {
+      method: "POST",
+      body: { old_password: form.old_password, new_password: form.new_password },
+    });
+    success.value = "Parol yangilandi.";
+    Object.assign(form, { old_password: "", new_password: "", confirm: "" });
+  } catch (e) {
+    error.value = e.message;
+  } finally {
+    saving.value = false;
+  }
+}
+</script>
+
+<template>
+  <div class="page-head">
+    <div>
+      <h1>Profil</h1>
+      <p>{{ session.user?.display_name }} · {{ session.user?.position || "Lavozim belgilanmagan" }}</p>
+    </div>
+  </div>
+
+  <div class="card" style="max-width: 480px">
+    <h2>Parolni o‘zgartirish</h2>
+    <div v-if="error" class="error">{{ error }}</div>
+    <div v-if="success" class="card" style="border-color: var(--done); color: var(--done); padding: 12px 14px">{{ success }}</div>
+    <form @submit.prevent="submit">
+      <div class="field">
+        <label for="op">Joriy parol</label>
+        <input id="op" type="password" v-model="form.old_password" required autocomplete="current-password" />
+      </div>
+      <div class="field">
+        <label for="np">Yangi parol</label>
+        <input id="np" type="password" v-model="form.new_password" required minlength="8" autocomplete="new-password" />
+      </div>
+      <div class="field">
+        <label for="cp">Yangi parolni tasdiqlang</label>
+        <input id="cp" type="password" v-model="form.confirm" required minlength="8" autocomplete="new-password" />
+      </div>
+      <button class="btn" type="submit" :disabled="saving">{{ saving ? "Saqlanmoqda…" : "Parolni yangilash" }}</button>
+    </form>
+  </div>
+</template>
