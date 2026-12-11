@@ -24,17 +24,20 @@ onUnmounted(() => clearInterval(timer));
     <header v-if="session.user && route.name !== 'login'" class="topbar">
       <div class="brand">TaskFlow</div>
       <nav>
-        <RouterLink to="/">Boshqaruv</RouterLink>
-        <RouterLink to="/tasks">Topshiriqlar</RouterLink>
-        <RouterLink to="/tasks/new">+ Yangi</RouterLink>
+        <RouterLink to="/">Bugungi holat</RouterLink>
+        <RouterLink to="/tasks">Jurnal</RouterLink>
+        <RouterLink to="/tasks/new">Yangi topshiriq</RouterLink>
         <RouterLink to="/notifications" class="notif">
           Bildirishnomalar
           <span v-if="session.unread" class="badge-count">{{ session.unread }}</span>
         </RouterLink>
       </nav>
       <div class="me">
-        <span>{{ session.user.display_name }}<small v-if="session.user.position"> · {{ session.user.position }}</small></span>
-        <button class="btn ghost" @click="onLogout">Chiqish</button>
+        <span>
+          {{ session.user.display_name }}
+          <small v-if="session.user.position">{{ session.user.position }}</small>
+        </span>
+        <button class="btn ghost small" @click="onLogout">Chiqish</button>
       </div>
     </header>
     <main class="container">

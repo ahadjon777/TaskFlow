@@ -40,8 +40,11 @@ onMounted(load);
 </script>
 
 <template>
-  <div class="actions" style="justify-content: space-between; align-items: center">
-    <h1>Bildirishnomalar</h1>
+  <div class="page-head">
+    <div>
+      <h1>Bildirishnomalar</h1>
+      <p>Sizga tegishli o‘zgarishlar. Yozuvni bosing, topshiriq ochiladi.</p>
+    </div>
     <div class="actions">
       <label class="checks" style="margin: 0"><input type="checkbox" v-model="unreadOnly" /> Faqat o‘qilmaganlar</label>
       <button class="btn ghost small" @click="readAll">Hammasini o‘qildi deb belgilash</button>
@@ -54,13 +57,11 @@ onMounted(load);
       v-for="n in items"
       :key="n.id"
       class="notif-item"
-      :style="{ padding: '10px 6px', borderBottom: '1px solid var(--border)', cursor: 'pointer', opacity: n.is_read ? 0.6 : 1 }"
+      :class="{ unread: !n.is_read }"
       @click="open(n)"
     >
-      <div>
-        <strong v-if="!n.is_read">● </strong>{{ n.message }}
-      </div>
-      <div class="muted" style="font-size: 13px">{{ formatDateTime(n.created_at) }}</div>
+      <div class="notif-msg">{{ n.message }}</div>
+      <div class="muted notif-time">{{ formatDateTime(n.created_at) }}</div>
     </div>
   </div>
 </template>

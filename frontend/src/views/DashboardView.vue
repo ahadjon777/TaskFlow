@@ -3,6 +3,7 @@ import { onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 import { api } from "../api";
 import { formatDate, STATUS_LABELS } from "../labels";
+import { session } from "../session";
 
 const router = useRouter();
 const summary = ref(null);
@@ -21,42 +22,57 @@ onMounted(async () => {
     error.value = e.message;
   }
 });
+
+function regno(id) {
+  return `№ ${String(id).padStart(4, "0")}`;
+}
 </script>
 
 <template>
-  <h1>Boshqaruv paneli</h1>
+  <div class="page-head">
+    <div>
+      <h1>Bugungi holat</h1>
+      <p>Salom, {{ session.user?.display_name }}. Quyida jurnalning umumiy holati.</p>
+    </div>
+  </div>
+
   <div v-if="error" class="error">{{ error }}</div>
 
   <template v-if="summary">
     <div class="grid">
-      <div class="card stat"><div class="value">{{ summary.total }}</div><div class="label">Jami topshiriqlar</div></div>
-      <div class="card stat"><div class="value">{{ summary.by_status.in_progress }}</div><div class="label">Jarayonda</div></div>
-      <div class="card stat"><div class="value">{{ summary.by_status.new }}</div><div class="label">Yangi</div></div>
-      <div class="card stat"><div class="value">{{ summary.by_status.done }}</div><div class="label">Bajarilgan</div></div>
-      <div class="card stat"><div class="value overdue">{{ summary.overdue }}</div><div class="label">Muddati o‘tgan</div></div>
-      <div class="card stat">
+      <div class="stat"><div class="value">{{ summary.total }}</div><div class="label">Jami yozuv</div></div>
+      <div class="stat"><div class="value">{{ summary.by_status.in_progress }}</div><div class="label">Jarayonda</div></div>
+      <div class="stat"><div class="value">{{ summary.by_status.new }}</div><div class="label">Yangi</div></div>
+      <div class="stat"><div class="value">{{ summary.by_status.done }}</div><div class="label">Bajarilgan</div></div>
+      <div class="stat"><div class="value overdue">{{ summary.overdue }}</div><div class="label">Muddati o‘tgan</div></div>
+      <div class="stat">
         <div class="value">{{ summary.on_time_rate === null ? "—" : summary.on_time_rate + "%" }}</div>
-        <div class="label">O‘z vaqtida bajarilish</div>
+        <div class="label">Muddatida bajarilgan</div>
       </div>
     </div>
 
     <div class="card">
       <h2>Muddati o‘tgan topshiriqlar</h2>
-      <div v-if="!overdue.length" class="empty">Muddati o‘tgan topshiriq yo‘q.</div>
-      <table v-else>
-        <tbody>
-          <tr v-for="t in overdue" :key="t.id" class="clickable" @click="router.push(`/tasks/${t.id}`)">
-            <td>{{ t.title }}</td>
-            <td class="overdue">{{ formatDate(t.due_date) }}</td>
-            <td><span class="pill">{{ STATUS_LABELS[t.status] }}</span></td>
-          </tr>
-        </tbody>
-      </table>
+      <div v-if="!overdue.length" class="empty">Muddati o‘tgan topshiriq yo‘q. Ajoyib.</div>
+      <div v-else class="table-wrap">
+        <table>
+          <tbody>
+            <tr v-for="t in overdue" :key="t.id" class="clickable" @click="router.push(`/tasks/${t.id}`)">
+              <td>
+                <span class="regno">{{ regno(t.id) }}</span>
+                {{ t.title }}
+              </td>
+              <td class="overdue">{{ formatDate(t.due_date) }}</td>
+              <td><span class="pill" :class="'status-' + t.status">{{ STATUS_LABELS[t.status] }}</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </div>
 
     <div class="card">
       <h2>Xodimlar kesimi</h2>
-      <div v-if="!summary.employees.length" class="empty">Ma’lumot yo‘q.</div>
+      <div v-if="!summary.employees.length" class="empty">Hali topshiriq berilmagan.</div>
       <div v-else class="table-wrap">
         <table>
           <thead>

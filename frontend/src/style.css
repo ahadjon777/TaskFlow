@@ -1,114 +1,388 @@
+/* TaskFlow — “Ro‘yxat jurnali” dizayni.
+   Qog‘oz, siyoh va muhr: topshiriqlar registratsiya jurnaliga yozilgandek ko‘rinadi. */
+
 :root {
-  --bg: #f4f6fb;
-  --surface: #ffffff;
-  --text: #1d2433;
-  --muted: #6b7385;
-  --border: #e1e5ee;
-  --primary: #2563eb;
-  --primary-dark: #1d4ed8;
-  --danger: #dc2626;
-  --success: #16a34a;
-  --warning: #d97706;
-  --radius: 10px;
+  --paper: #f2ede1;
+  --paper-deep: #e8e1d0;
+  --surface: #faf7ef;
+  --ink: #1e2822;
+  --ink-soft: #4b5751;
+  --ink-faint: #8a8f86;
+  --rule: #cfc6b2;
+  --rule-strong: #9d937d;
+  --stamp: #a8332a;
+  --done: #2e6a4e;
+  --progress: #b7842a;
+  --new: #3d5a80;
+  --closed: #6b6f68;
+
+  --font-display: "Fraunces Variable", "Fraunces", Georgia, "Times New Roman", serif;
+  --font-text: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+
+  --radius: 2px;
+  color-scheme: light;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0f1420;
-    --surface: #182032;
-    --text: #e6eaf3;
-    --muted: #97a1b5;
-    --border: #2a3448;
-  }
-}
+
 * { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
 body {
   margin: 0;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  background: var(--bg);
-  color: var(--text);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-text);
   font-size: 15px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  background-image: radial-gradient(rgba(30, 40, 34, 0.035) 1px, transparent 1px);
+  background-size: 4px 4px;
 }
-a { color: var(--primary); text-decoration: none; }
-h1 { font-size: 22px; margin: 0 0 16px; }
-h2 { font-size: 17px; margin: 0 0 12px; }
 
-.app { min-height: 100vh; }
-.topbar {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 16px;
-  padding: 12px 20px; background: var(--surface); border-bottom: 1px solid var(--border);
+::selection { background: var(--ink); color: var(--paper); }
+
+a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--rule-strong); text-underline-offset: 3px; }
+a:hover { text-decoration-color: var(--stamp); }
+
+:focus-visible { outline: 2px solid var(--stamp); outline-offset: 2px; }
+
+h1, h2 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-variation-settings: "opsz" 96, "SOFT" 30;
+  letter-spacing: -0.01em;
+  color: var(--ink);
 }
-.brand { font-weight: 700; font-size: 18px; color: var(--primary); }
-.topbar nav { display: flex; flex-wrap: wrap; gap: 14px; flex: 1; }
-.topbar nav a { color: var(--text); padding: 4px 2px; }
-.topbar nav a.router-link-exact-active { color: var(--primary); font-weight: 600; }
-.me { display: flex; align-items: center; gap: 10px; }
-.me small { color: var(--muted); }
+h1 { font-size: 40px; line-height: 1.05; margin: 0 0 6px; }
+h2 { font-size: 22px; line-height: 1.2; margin: 0 0 14px; }
+
+/* ---------- Ustki qism: blank sarlavhasi ---------- */
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 28px;
+  padding: 16px 28px 14px;
+  background: var(--surface);
+  border-bottom: 3px double var(--ink);
+}
+.brand {
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 600;
+  font-variation-settings: "opsz" 72, "SOFT" 100;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  padding-right: 22px;
+  border-right: 1px solid var(--rule-strong);
+}
+.topbar nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 22px;
+  flex: 1;
+}
+.topbar nav a {
+  color: var(--ink-soft);
+  text-decoration: none;
+  padding: 4px 0;
+  border-bottom: 2px solid transparent;
+  font-weight: 500;
+}
+.topbar nav a:hover { color: var(--ink); border-bottom-color: var(--rule-strong); }
+.topbar nav a.router-link-exact-active { color: var(--ink); border-bottom-color: var(--stamp); }
+
+.me { display: flex; align-items: center; gap: 14px; }
+.me span { font-size: 14px; text-align: right; }
+.me small { display: block; color: var(--ink-faint); font-size: 12px; }
+
 .notif { position: relative; }
 .badge-count {
-  display: inline-block; min-width: 20px; padding: 0 6px; margin-left: 4px;
-  border-radius: 10px; background: var(--danger); color: #fff; font-size: 12px; text-align: center;
+  display: inline-block;
+  min-width: 20px;
+  margin-left: 6px;
+  padding: 0 6px;
+  border: 1.5px solid var(--stamp);
+  color: var(--stamp);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 18px;
+  text-align: center;
+  border-radius: var(--radius);
+  transform: rotate(-4deg);
 }
 
-.container { max-width: 1100px; margin: 0 auto; padding: 20px 16px 40px; }
-.card {
-  background: var(--surface); border: 1px solid var(--border);
-  border-radius: var(--radius); padding: 18px; margin-bottom: 16px;
+/* ---------- Asosiy ustun ---------- */
+
+.container {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 36px 28px 64px;
 }
-.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
-.stat .value { font-size: 26px; font-weight: 700; }
-.stat .label { color: var(--muted); font-size: 13px; }
+
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px 24px;
+  margin-bottom: 26px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--rule-strong);
+}
+.page-head p { margin: 0; color: var(--ink-soft); }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  padding: 22px 24px;
+  margin-bottom: 22px;
+}
+
+/* ---------- Ko‘rsatkichlar: jurnal qatori ---------- */
+
+.grid { display: flex; flex-wrap: wrap; border-top: 2px solid var(--ink); border-bottom: 1px solid var(--rule-strong); margin-bottom: 26px; }
+.stat {
+  flex: 1 1 150px;
+  padding: 16px 18px 14px;
+  border-left: 1px solid var(--rule);
+}
+.stat:first-child { border-left: none; }
+.stat .value {
+  font-family: var(--font-display);
+  font-size: 44px;
+  line-height: 1;
+  font-weight: 500;
+  font-variation-settings: "opsz" 144, "SOFT" 0;
+  font-feature-settings: "lnum";
+}
+.stat .label { margin-top: 6px; color: var(--ink-soft); font-size: 13px; }
+.stat .value.overdue { color: var(--stamp); }
+
+/* ---------- Tugmalar ---------- */
 
 .btn {
-  border: 1px solid var(--primary); background: var(--primary); color: #fff;
-  padding: 8px 14px; border-radius: 8px; cursor: pointer; font: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 16px;
+  border: 1.5px solid var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+  font: 500 14px/1 var(--font-text);
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: background 160ms ease, color 160ms ease;
 }
-.btn:hover { background: var(--primary-dark); }
-.btn:disabled { opacity: .5; cursor: not-allowed; }
-.btn.ghost { background: transparent; color: var(--primary); }
-.btn.danger { background: var(--danger); border-color: var(--danger); }
-.btn.small { padding: 4px 10px; font-size: 13px; }
+.btn:hover { background: var(--paper); color: var(--ink); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn.ghost { background: transparent; color: var(--ink); }
+.btn.ghost:hover { background: var(--ink); color: var(--paper); }
+.btn.danger { background: transparent; color: var(--stamp); border-color: var(--stamp); }
+.btn.danger:hover { background: var(--stamp); color: var(--paper); }
+.btn.small { padding: 6px 11px; font-size: 13px; }
+
+/* ---------- Maydonlar ---------- */
 
 input, select, textarea {
-  width: 100%; padding: 9px 10px; border-radius: 8px; font: inherit;
-  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  width: 100%;
+  padding: 10px 11px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font: 400 15px/1.3 var(--font-text);
 }
-textarea { min-height: 90px; resize: vertical; }
-label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
-.field { margin-bottom: 14px; }
-.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
-.row > * { flex: 1 1 160px; }
+input:focus, select:focus, textarea:focus { border-color: var(--ink); outline: none; box-shadow: 0 0 0 3px rgba(30, 40, 34, 0.12); }
+textarea { min-height: 110px; resize: vertical; }
+label { display: block; font-size: 13px; font-weight: 500; color: var(--ink-soft); margin-bottom: 5px; }
+.field { margin-bottom: 16px; }
+.row { display: flex; flex-wrap: wrap; gap: 14px; align-items: end; }
+.row > * { flex: 1 1 180px; }
 .row .btn { flex: 0 0 auto; }
 
+.checks label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--ink);
+  padding: 6px 0;
+  margin: 0;
+  border-bottom: 1px dotted var(--rule);
+  cursor: pointer;
+}
+.checks input { width: 16px; height: 16px; accent-color: var(--ink); flex: none; padding: 0; }
+
+/* ---------- Jadval: ro‘yxat jurnali ---------- */
+
+.table-wrap { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; }
-th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
-th { font-size: 13px; color: var(--muted); font-weight: 600; }
-tr.clickable { cursor: pointer; }
-tr.clickable:hover { background: rgba(37, 99, 235, .06); }
+th, td {
+  text-align: left;
+  padding: 12px 10px;
+  border-bottom: 1px solid var(--rule);
+  vertical-align: top;
+}
+th {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-soft);
+  border-bottom: 2px solid var(--ink);
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+td { font-size: 15px; }
+tr.clickable { cursor: pointer; transition: background 140ms ease; }
+tr.clickable:hover { background: rgba(168, 51, 42, 0.05); }
+tr.clickable:hover td:first-child { box-shadow: inset 3px 0 0 var(--stamp); }
+
+/* Registratsiya raqami (№) */
+.regno {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink-faint);
+  margin-bottom: 2px;
+}
+
+/* ---------- Holat belgilari ---------- */
 
 .pill {
-  display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px;
-  background: var(--border); color: var(--text); white-space: nowrap;
+  display: inline-block;
+  padding: 2px 8px;
+  border: 1px solid currentColor;
+  border-radius: var(--radius);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.5;
+  white-space: nowrap;
+  color: var(--ink-soft);
 }
-.status-new { background: #e0e7ff; color: #3730a3; }
-.status-in_progress { background: #fef3c7; color: #92400e; }
-.status-done { background: #dcfce7; color: #166534; }
-.status-cancelled { background: #e5e7eb; color: #374151; }
-.prio-urgent { background: #fee2e2; color: #991b1b; }
-.prio-high { background: #ffedd5; color: #9a3412; }
-.overdue { color: var(--danger); font-weight: 600; }
+.status-new { color: var(--new); }
+.status-in_progress { color: var(--progress); }
+.status-done { color: var(--done); }
+.status-cancelled { color: var(--closed); }
+.prio-urgent { color: var(--stamp); font-weight: 600; }
+.prio-high { color: #9a4a1f; }
 
-.error { background: #fee2e2; color: #991b1b; padding: 10px 12px; border-radius: 8px; margin-bottom: 14px; }
-.muted { color: var(--muted); }
-.empty { color: var(--muted); padding: 20px 0; text-align: center; }
-.actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.pager { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; }
-.checks label { display: flex; align-items: center; gap: 8px; color: var(--text); padding: 4px 0; }
-.checks input { width: auto; }
-.login-box { max-width: 380px; margin: 60px auto; }
-.table-wrap { overflow-x: auto; }
+.overdue { color: var(--stamp); font-weight: 600; }
 
-@media (max-width: 640px) {
-  .topbar { padding: 10px 14px; }
-  .container { padding: 14px 12px 30px; }
+/* Rezina muhr: holat bilan birga bosiladi */
+.stamp {
+  display: inline-block;
+  padding: 6px 14px 5px;
+  border: 2.5px double currentColor;
+  border-radius: 4px;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 600;
+  font-variation-settings: "opsz" 48, "SOFT" 50;
+  line-height: 1.1;
+  white-space: nowrap;
+  transform: rotate(-4deg);
+  opacity: 0.92;
+  mix-blend-mode: multiply;
+}
+.stamp.status-new { color: var(--new); }
+.stamp.status-in_progress { color: var(--progress); }
+.stamp.status-done { color: var(--done); }
+.stamp.status-cancelled { color: var(--closed); }
+.stamp.is-overdue { color: var(--stamp); }
+
+@keyframes stamp-press {
+  0% { transform: rotate(-4deg) scale(1.45); opacity: 0; }
+  55% { transform: rotate(-4deg) scale(0.96); opacity: 1; }
+  100% { transform: rotate(-4deg) scale(1); opacity: 0.92; }
+}
+.stamp.is-pressing { animation: stamp-press 420ms cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+
+/* ---------- Xabarlar va bo‘sh holatlar ---------- */
+
+.error {
+  border-left: 4px solid var(--stamp);
+  background: rgba(168, 51, 42, 0.08);
+  color: var(--ink);
+  padding: 11px 14px;
+  margin-bottom: 18px;
+}
+.muted { color: var(--ink-soft); }
+.empty {
+  padding: 34px 0;
+  text-align: center;
+  color: var(--ink-soft);
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 18px;
+  font-variation-settings: "opsz" 36;
+}
+.actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.pager {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--rule);
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+/* ---------- Kirish: rasmiy blank ---------- */
+
+.login-box {
+  max-width: 420px;
+  margin: 56px auto 0;
+  padding: 34px 34px 30px;
+  border: 1px solid var(--ink);
+  background: var(--surface);
+  box-shadow: 6px 6px 0 var(--rule);
+}
+.login-box h1 { font-size: 44px; }
+.login-box .lede { margin: 0 0 22px; color: var(--ink-soft); }
+.login-box .btn { width: 100%; justify-content: center; padding: 12px; font-size: 15px; }
+
+.app { min-height: 100vh; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+@media (max-width: 720px) {
+  .topbar { padding: 12px 16px; }
+  .brand { border-right: none; padding-right: 0; font-size: 22px; }
+  .me { width: 100%; justify-content: space-between; }
+  .container { padding: 24px 16px 48px; }
+  h1 { font-size: 32px; }
+  .stat { flex: 1 1 45%; border-left: none; border-top: 1px solid var(--rule); }
+  .stat:nth-child(odd) { border-right: 1px solid var(--rule); }
   th, td { font-size: 13px; }
 }
+
+/* ---------- Bildirishnomalar ro‘yxati ---------- */
+.notif-item {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 18px;
+  padding: 14px 4px 14px 16px;
+  border-bottom: 1px solid var(--rule);
+  cursor: pointer;
+  position: relative;
+  transition: background 140ms ease;
+}
+.notif-item:hover { background: rgba(30, 40, 34, 0.035); }
+.notif-item:last-child { border-bottom: none; }
+.notif-item.unread::before {
+  content: "";
+  position: absolute;
+  left: 0; top: 14px; bottom: 14px;
+  width: 3px;
+  background: var(--stamp);
+}
+.notif-item:not(.unread) .notif-msg { color: var(--ink-soft); }
+.notif-time { font-family: var(--font-mono); font-size: 12px; grid-column: 2; grid-row: 1; align-self: start; padding-top: 3px; }
+.notif-msg { grid-column: 1; }

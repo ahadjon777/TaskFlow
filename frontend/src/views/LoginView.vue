@@ -32,7 +32,7 @@ async function submit() {
 <template>
   <div class="card login-box">
     <h1>TaskFlow</h1>
-    <p class="muted">Tizimga kirish</p>
+    <p class="lede">Topshiriqlar jurnaliga kirish. Login va parolingizni kiriting.</p>
     <div v-if="error" class="error">{{ error }}</div>
     <form @submit.prevent="submit">
       <div class="field">
@@ -43,8 +43,8 @@ async function submit() {
         <label for="p">Parol</label>
         <input id="p" v-model="password" type="password" autocomplete="current-password" required />
       </div>
-      <button class="btn" type="submit" :disabled="loading" style="width:100%">
-        {{ loading ? "Kirilmoqda..." : "Kirish" }}
+      <button class="btn" type="submit" :disabled="loading">
+        {{ loading ? "Tekshirilmoqda…" : "Kirish" }}
       </button>
     </form>
   </div>

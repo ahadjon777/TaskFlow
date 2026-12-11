@@ -53,8 +53,13 @@ async function submit() {
 </script>
 
 <template>
-  <h1>{{ parentId ? "Delegatsiya qilish" : "Yangi topshiriq" }}</h1>
-  <p v-if="parentId" class="muted">Asosiy topshiriq #{{ parentId }} dan qism topshiriq yaratilmoqda.</p>
+  <div class="page-head">
+    <div>
+      <h1>{{ parentId ? "Qism topshiriq" : "Yangi topshiriq" }}</h1>
+      <p v-if="parentId">Asosiy topshiriq № {{ String(parentId).padStart(4, "0") }} dan delegatsiya qilinmoqda.</p>
+      <p v-else>Nomi va bajaruvchilarni kiriting. Bajaruvchilar sizdan past lavozimdagi xodimlar.</p>
+    </div>
+  </div>
   <div v-if="error" class="error">{{ error }}</div>
 
   <div class="card">
@@ -80,7 +85,7 @@ async function submit() {
         </div>
       </div>
       <div class="field">
-        <label>Bajaruvchilar * <span class="muted">(o‘zingizdan past lavozimdagi xodimlar)</span></label>
+        <label>Bajaruvchilar *</label>
         <div v-if="loadingEmployees" class="muted">Yuklanmoqda...</div>
         <div v-else-if="!employees.length" class="muted">
           Sizga topshiriq berish mumkin bo‘lgan xodim yo‘q.
@@ -94,10 +99,9 @@ async function submit() {
         </div>
       </div>
       <div class="actions">
-        <button class="btn" type="submit" :disabled="saving">{{ saving ? "Saqlanmoqda..." : "Yaratish" }}</button>
+        <button class="btn" type="submit" :disabled="saving">{{ saving ? "Yozilmoqda…" : "Topshiriqni yozish" }}</button>
         <button class="btn ghost" type="button" @click="router.back()">Bekor qilish</button>
       </div>
     </form>
   </div>
-  <p class="muted">Joriy foydalanuvchi: {{ session.user?.display_name }}</p>
-</template>
+  </template>

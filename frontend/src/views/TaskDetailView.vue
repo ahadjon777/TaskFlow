@@ -10,17 +10,26 @@ const router = useRouter();
 const task = ref(null);
 const error = ref("");
 const busy = ref(false);
+const stampKey = ref(0);
+const pressing = ref(false);
 
 const STATUS_ACTIONS = [
-  { value: "in_progress", label: "Jarayonda" },
+  { value: "in_progress", label: "Jarayonga olish" },
   { value: "done", label: "Bajarildi" },
   { value: "new", label: "Qayta ochish" },
 ];
 
+const regno = computed(() => (task.value ? `№ ${String(task.value.id).padStart(4, "0")}` : ""));
 const myAssignment = computed(() =>
   task.value?.assignments.find((a) => a.employee_id === session.user?.id) || null);
 const canDelegate = computed(() =>
   !!myAssignment.value && !["done", "cancelled"].includes(task.value?.status));
+
+function press() {
+  stampKey.value += 1;
+  pressing.value = true;
+  setTimeout(() => (pressing.value = false), 450);
+}
 
 async function load() {
   error.value = "";
@@ -39,6 +48,7 @@ async function setStatus(assignment, status) {
       method: "POST",
       body: { status, employee_id: assignment.employee_id },
     });
+    press();
   } catch (e) {
     error.value = e.message;
   } finally {
@@ -47,10 +57,11 @@ async function setStatus(assignment, status) {
 }
 
 async function cancel() {
-  if (!window.confirm("Topshiriqni bekor qilasizmi?")) return;
+  if (!window.confirm("Topshiriqni bekor qilasizmi? Bu amalni qaytarib bo‘lmaydi.")) return;
   busy.value = true;
   try {
     task.value = await api(`/tasks/${props.id}/cancel/`, { method: "POST" });
+    press();
   } catch (e) {
     error.value = e.message;
   } finally {
@@ -65,11 +76,11 @@ watch(() => props.id, load);
 <template>
   <div v-if="error && !task" class="error">{{ error }}</div>
   <template v-if="task">
-    <div class="actions" style="justify-content: space-between; align-items: center">
-      <a href="#" @click.prevent="router.push('/tasks')">← Topshiriqlar</a>
+    <div class="actions" style="justify-content: space-between; margin-bottom: 10px">
+      <router-link to="/tasks">← Jurnalga qaytish</router-link>
       <div class="actions">
         <button v-if="canDelegate" class="btn ghost small" @click="router.push(`/tasks/new?parent=${task.id}`)">
-          Delegatsiya qilish
+          Qism topshiriq
         </button>
         <button v-if="task.can_cancel" class="btn danger small" :disabled="busy" @click="cancel">
           Bekor qilish
@@ -77,29 +88,36 @@ watch(() => props.id, load);
       </div>
     </div>
 
-    <h1 style="margin-top: 12px">{{ task.title }}</h1>
-    <div class="actions" style="margin-bottom: 14px">
-      <span class="pill" :class="'status-' + task.status">{{ STATUS_LABELS[task.status] }}</span>
-      <span class="pill" :class="'prio-' + task.priority">{{ PRIORITY_LABELS[task.priority] }}</span>
-      <span class="pill" :class="{ overdue: task.is_overdue }">
-        Muddat: {{ formatDate(task.due_date) }}<span v-if="task.is_overdue"> — muddati o‘tgan</span>
-      </span>
+    <div class="page-head" style="align-items: flex-start">
+      <div>
+        <span class="regno">{{ regno }}</span>
+        <h1>{{ task.title }}</h1>
+        <p>
+          Muddat: <span :class="{ overdue: task.is_overdue }">{{ formatDate(task.due_date) }}</span>
+          <span v-if="task.is_overdue" class="overdue"> — muddati o‘tgan</span>
+          · Ustuvorlik: {{ PRIORITY_LABELS[task.priority] }}
+        </p>
+      </div>
+      <span
+        :key="stampKey"
+        class="stamp"
+        :class="['status-' + task.status, { 'is-overdue': task.is_overdue && task.status !== 'done', 'is-pressing': pressing }]"
+      >{{ STATUS_LABELS[task.status] }}</span>
     </div>
 
     <div v-if="error" class="error">{{ error }}</div>
 
     <div class="card">
-      <p><strong>Topshiruvchi:</strong> {{ task.creator_name || "—" }}</p>
-      <p v-if="task.description" style="white-space: pre-wrap">{{ task.description }}</p>
-      <p v-else class="muted">Tavsif yo‘q.</p>
-      <p v-if="task.parent_id" class="muted">
-        Asosiy topshiriq:
-        <a href="#" @click.prevent="router.push(`/tasks/${task.parent_id}`)">#{{ task.parent_id }}</a>
+      <p style="margin-top: 0"><strong>Topshiruvchi:</strong> {{ task.creator_name || "—" }}</p>
+      <p v-if="task.description" style="white-space: pre-wrap; margin-bottom: 0">{{ task.description }}</p>
+      <p v-else class="muted" style="margin-bottom: 0">Tavsif yozilmagan.</p>
+      <p v-if="task.parent_id" class="muted" style="margin-bottom: 0">
+        Asosiy topshiriq: <a href="#" @click.prevent="router.push(`/tasks/${task.parent_id}`)">№ {{ String(task.parent_id).padStart(4, "0") }}</a>
       </p>
-      <p v-if="task.delegated.length">
-        <strong>Delegatsiyalar:</strong>
+      <p v-if="task.delegated.length" style="margin-bottom: 0">
+        <strong>Qism topshiriqlar:</strong>
         <span v-for="d in task.delegated" :key="d.id" class="pill" style="margin-left: 6px; cursor: pointer"
-              @click="router.push(`/tasks/${d.id}`)">{{ d.title }} ({{ STATUS_LABELS[d.status] }})</span>
+              @click="router.push(`/tasks/${d.id}`)">{{ d.title }} · {{ STATUS_LABELS[d.status] }}</span>
       </p>
     </div>
 
@@ -128,19 +146,32 @@ watch(() => props.id, load);
           </tbody>
         </table>
       </div>
-      <p class="muted" style="font-size: 13px">
-        Umumiy topshiriq barcha bajaruvchilar yakunlagach avtomatik «Bajarilgan» bo‘ladi.
+      <p class="muted" style="font-size: 13px; margin: 14px 0 0">
+        Barcha bajaruvchilar yakunlagach, topshiriq avtomatik «Bajarildi» muhri bilan yopiladi.
       </p>
     </div>
 
     <div class="card">
-      <h2>Tarix</h2>
-      <ul style="padding-left: 18px; margin: 0">
-        <li v-for="h in task.history" :key="h.id" style="margin-bottom: 6px">
-          <span class="muted">{{ formatDateTime(h.created_at) }}</span>
-          — {{ h.actor_name || "Tizim" }}: {{ h.message }}
+      <h2>Yozuvlar tarixi</h2>
+      <ol class="history">
+        <li v-for="h in task.history" :key="h.id">
+          <span class="regno">{{ formatDateTime(h.created_at) }}</span>
+          <span>{{ h.actor_name || "Tizim" }}: {{ h.message }}</span>
         </li>
-      </ul>
+      </ol>
     </div>
   </template>
 </template>
+
+<style scoped>
+.history { list-style: none; margin: 0; padding: 0; }
+.history li {
+  display: grid;
+  grid-template-columns: 170px 1fr;
+  gap: 4px 16px;
+  padding: 9px 0;
+  border-bottom: 1px dotted var(--rule);
+}
+.history li:last-child { border-bottom: none; }
+@media (max-width: 720px) { .history li { grid-template-columns: 1fr; } }
+</style>
