@@ -1,4 +1,4 @@
-# Ma’lumotlar bazasining zaxira nusxasini oladi (backups\ papkasiga).
+# Ma'lumotlar bazasining zaxira nusxasini oladi (backups\ papkasiga).
 # Ishlatish:  .\scripts\backup.ps1            (oxirgi 14 kunlik nusxalar saqlanadi)
 param([int]$KeepDays = 14)
 
@@ -12,11 +12,11 @@ $file = Join-Path $dir ("taskflow-" + (Get-Date -Format "yyyyMMdd-HHmm") + ".dum
 cmd /c "docker compose exec -T db pg_dump -U taskflow -Fc taskflow > `"$file`""
 
 if ((Test-Path $file) -and ((Get-Item $file).Length -gt 0)) {
-    Write-Host "Zaxira saqlandi: $file" -ForegroundColor Green
+    Write-Host "Backup saved: $file" -ForegroundColor Green
     Get-ChildItem $dir -Filter "taskflow-*.dump" |
         Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-$KeepDays) } |
         Remove-Item -Force
 } else {
-    Write-Host "Zaxira olinmadi. docker compose ps bilan db ishlayotganini tekshiring." -ForegroundColor Red
+    Write-Host "Backup failed. Check that the db service is running: docker compose ps" -ForegroundColor Red
     if (Test-Path $file) { Remove-Item $file -Force }
 }
