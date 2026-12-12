@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import Priority, Status, Task, TaskAssignment, TaskComment, TaskHistory
+from .models import Priority, Status, Task, TaskAssignment, TaskAttachment, TaskComment, TaskHistory
 from .services import can_manage_task, can_update_assignment, visible_tasks
 
 
@@ -137,3 +137,20 @@ class TaskCommentSerializer(serializers.ModelSerializer):
     def get_is_mine(self, obj):
         request = self.context.get("request")
         return bool(request and obj.author_id == request.user.pk)
+
+
+class TaskAttachmentSerializer(serializers.ModelSerializer):
+    name = serializers.CharField(source="original_name", read_only=True)
+    uploaded_by_name = serializers.SerializerMethodField()
+    can_delete = serializers.SerializerMethodField()
+
+    class Meta:
+        model = TaskAttachment
+        fields = ["id", "name", "size", "uploaded_by_name", "created_at", "can_delete"]
+
+    def get_uploaded_by_name(self, obj):
+        return obj.uploaded_by.display_name if obj.uploaded_by else "—"
+
+    def get_can_delete(self, obj):
+        user = self.context["request"].user
+        return user.is_superadmin or obj.uploaded_by_id == user.pk

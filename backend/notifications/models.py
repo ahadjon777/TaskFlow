@@ -45,3 +45,63 @@ class ReminderLog(models.Model):
             models.UniqueConstraint(fields=["recipient", "task", "slot"], name="unique_reminder_slot"),
         ]
         verbose_name = "Eslatma jurnali"
+
+
+SOUND_CHOICES = [
+    ("Default", "Standart xabar ovozi"),
+    ("Reminder", "Eslatma ovozi"),
+    ("IM", "Tezkor xabar (IM)"),
+    ("Mail", "Xat (Mail)"),
+    ("SMS", "SMS"),
+    ("LoopingAlarm", "Signal (takrorlanadi)"),
+    ("LoopingCall", "Qo‘ng‘iroq (takrorlanadi)"),
+    ("Silent", "Ovozsiz"),
+]
+
+
+class DeviceToken(models.Model):
+    """Windows agent uchun alohida kirish kaliti. Brauzer sessiyasini bekor qilmaydi."""
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                             related_name="device_tokens")
+    name = models.CharField("Kompyuter nomi", max_length=100, default="Kompyuter")
+    key = models.CharField(max_length=64, unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    last_used_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "Qurilma tokeni"
+        verbose_name_plural = "Qurilma tokenlari"
+
+    def __str__(self):
+        return f"{self.user} @ {self.name}"
+
+
+class ReminderSettings(models.Model):
+    """Bildirishnoma va eslatmalar sozlamasi. Faqat bitta yozuv (pk=1)."""
+    overdue_hours = models.CharField(
+        "Muddati o‘tganlar eslatmasi (soatlar)", max_length=40, default="9,13,17",
+        help_text="Vergul bilan: masalan 9,13,17")
+    deadline_start_hour = models.PositiveSmallIntegerField("Bugun tugaydiganlar: boshlanish soati", default=8)
+    deadline_end_hour = models.PositiveSmallIntegerField("Bugun tugaydiganlar: tugash soati", default=20)
+    deadline_interval_hours = models.PositiveSmallIntegerField("Bugun tugaydiganlar: oralig‘i (soat)", default=2)
+    sound_enabled = models.BooleanField("Ovozli bildirishnoma", default=True)
+    sound_default = models.CharField("Oddiy xabar ovozi", max_length=20, choices=SOUND_CHOICES, default="Default")
+    sound_reminder = models.CharField("Eslatma ovozi", max_length=20, choices=SOUND_CHOICES, default="Reminder")
+
+    class Meta:
+        verbose_name = "Bildirishnoma sozlamasi"
+        verbose_name_plural = "Bildirishnoma sozlamalari"
+
+    @classmethod
+    def get_solo(cls):
+        obj, _ = cls.objects.get_or_create(pk=1)
+        return obj
+
+    def overdue_hour_set(self):
+        return {int(x) for x in self.overdue_hours.split(",") if x.strip()}
+
+    def deadline_hour_set(self):
+        if self.deadline_interval_hours < 1:
+            return set()
+        return set(range(self.deadline_start_hour, self.deadline_end_hour + 1,
+                         self.deadline_interval_hours))

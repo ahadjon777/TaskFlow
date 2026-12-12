@@ -20,7 +20,7 @@ if ($LASTEXITCODE -ne 0) { Write-Host "Kutubxonalarni o'rnatib bo'lmadi." -Foreg
 
 if (-not (Test-Path (Join-Path $here "config.json"))) {
     Copy-Item (Join-Path $here "config.example.json") (Join-Path $here "config.json")
-    Write-Host "config.json yaratildi. Uni oching va login/parolni to'ldiring, keyin scriptni qayta ishga tushiring." -ForegroundColor Yellow
+    Write-Host "config.json yaratildi. Uni oching: login va parolni yozing (parol bir marta ishlatiladi), keyin scriptni qayta ishga tushiring." -ForegroundColor Yellow
     notepad (Join-Path $here "config.json")
     exit 0
 }
@@ -34,3 +34,4 @@ Register-ScheduledTask -TaskName "TaskFlowAgent" -Action $action -Trigger $trigg
 Start-ScheduledTask -TaskName "TaskFlowAgent"
 Write-Host "TaskFlow agenti o'rnatildi va ishga tushdi. Tizimga kirganda avtomatik ishlaydi." -ForegroundColor Green
 Write-Host "Loglar: $here\agent.log"
+Write-Host "Agent ishlayotganini tekshirish uchun agent.log ni oching. Parol config.json dan avtomatik o'chiriladi."

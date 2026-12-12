@@ -3,23 +3,21 @@ from datetime import datetime
 from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
-from notifications.models import Notification, ReminderLog
+from notifications.models import Notification, ReminderLog, ReminderSettings
 from notifications.services import notify
 from tasks.models import Status, Task
 
-# Muddati o‘tganlar: kuniga 3 marta
-OVERDUE_HOURS = (9, 13, 17)
-# Muddat bugun tugaydigan topshiriqlar: 08:00 dan 20:00 gacha, har 2 soatda
-DEADLINE_HOURS = (8, 10, 12, 14, 16, 18, 20)
 
+def due_slots(now, config=None):
+    """Berilgan vaqt uchun yuboriladigan eslatma turlari va ularning bir martalik kalitlari.
 
-def due_slots(now):
-    """Berilgan vaqt uchun yuboriladigan eslatma turlari va ularning bir martalik kalitlari."""
+    Soatlar super admin sozlamalaridan olinadi (ReminderSettings)."""
+    config = config or ReminderSettings.get_solo()
     slots = []
     day = now.strftime("%Y%m%d")
-    if now.hour in OVERDUE_HOURS:
+    if now.hour in config.overdue_hour_set():
         slots.append(("overdue", f"ov-{day}-{now.hour:02d}"))
-    if now.hour in DEADLINE_HOURS:
+    if now.hour in config.deadline_hour_set():
         slots.append(("deadline", f"dl-{day}-{now.hour:02d}"))
     return slots
 

@@ -1,16 +1,21 @@
+import csv
+import io
+
 from django.db.models import Q
+from django.http import FileResponse, HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import PermissionDenied, ValidationError
+from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.generics import ListCreateAPIView, ListAPIView, RetrieveAPIView
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework import status as http_status
 
-from .models import Priority, Status, Task, TaskAssignment, TaskComment
+from .models import Priority, Status, Task, TaskAssignment, TaskAttachment, TaskComment
 from .serializers import (
-    StatusUpdateSerializer, TaskCommentSerializer, TaskCreateSerializer, TaskDetailSerializer,
-    TaskListSerializer, TaskUpdateSerializer,
+    StatusUpdateSerializer, TaskAttachmentSerializer, TaskCommentSerializer, TaskCreateSerializer,
+    TaskDetailSerializer, TaskListSerializer, TaskUpdateSerializer,
 )
 from .services import (
     cancel_task, create_task, notify_task_participants, set_assignment_status, summary_for,
@@ -131,3 +136,81 @@ class TaskCancelView(APIView):
 class ReportSummaryView(APIView):
     def get(self, request):
         return Response(summary_for(request.user))
+
+
+class TaskAttachmentListCreateView(APIView):
+    """GET: topshiriq fayllari ro‘yxati. POST: yangi fayl (multipart, 'file' maydoni)."""
+    parser_classes = [MultiPartParser, FormParser]
+
+    def _task(self, request, pk):
+        return get_object_or_404(visible_tasks(request.user), pk=pk)
+
+    def get(self, request, pk):
+        task = self._task(request, pk)
+        items = TaskAttachment.objects.filter(task=task).select_related("uploaded_by")
+        return Response(TaskAttachmentSerializer(items, many=True, context={"request": request}).data)
+
+    def post(self, request, pk):
+        task = self._task(request, pk)
+        upload = request.FILES.get("file")
+        if upload is None:
+            raise ValidationError({"file": "Fayl tanlanmagan."})
+        if upload.size == 0:
+            raise ValidationError({"file": "Fayl bo‘sh."})
+        if upload.size > TaskAttachment.MAX_SIZE:
+            raise ValidationError({"file": "Fayl hajmi 10 MB dan oshmasligi kerak."})
+        attachment = TaskAttachment.objects.create(
+            task=task, uploaded_by=request.user, file=upload,
+            original_name=upload.name[:255], size=upload.size,
+        )
+        return Response(TaskAttachmentSerializer(attachment, context={"request": request}).data,
+                        status=http_status.HTTP_201_CREATED)
+
+
+def _attachment_for(request, pk):
+    attachment = get_object_or_404(TaskAttachment.objects.select_related("uploaded_by"), pk=pk)
+    get_object_or_404(visible_tasks(request.user), pk=attachment.task_id)
+    return attachment
+
+
+class TaskAttachmentDownloadView(APIView):
+    def get(self, request, pk):
+        attachment = _attachment_for(request, pk)
+        return FileResponse(attachment.file.open("rb"), as_attachment=True,
+                            filename=attachment.original_name)
+
+
+class TaskAttachmentDeleteView(APIView):
+    def delete(self, request, pk):
+        attachment = _attachment_for(request, pk)
+        if not (request.user.is_superadmin or attachment.uploaded_by_id == request.user.pk):
+            raise PermissionDenied("Faylni faqat yuklagan kishi yoki super admin o‘chira oladi.")
+        attachment.file.delete(save=False)
+        attachment.delete()
+        return Response(status=http_status.HTTP_204_NO_CONTENT)
+
+
+class ReportExportView(APIView):
+    """Ko‘rinadigan topshiriqlar ro‘yxatini CSV (Excel uchun UTF-8 BOM bilan)."""
+
+    def get(self, request):
+        tasks = (visible_tasks(request.user)
+                 .select_related("creator")
+                 .prefetch_related("assignments__employee")
+                 .order_by("-created_at", "-id"))
+        buffer = io.StringIO()
+        buffer.write("\ufeff")
+        writer = csv.writer(buffer)
+        writer.writerow(["ID", "Nomi", "Holat", "Ustuvorlik", "Yaratuvchi", "Ijrochilar",
+                         "Muddat", "Yaratilgan sana"])
+        for task in tasks:
+            assignees = "; ".join(a.employee.display_name for a in task.assignments.all())
+            writer.writerow([
+                task.pk, task.title, task.get_status_display(), task.get_priority_display(),
+                task.creator.display_name if task.creator else "", assignees,
+                task.due_date.isoformat() if task.due_date else "",
+                timezone.localtime(task.created_at).strftime("%d.%m.%Y %H:%M"),
+            ])
+        response = HttpResponse(buffer.getvalue(), content_type="text/csv; charset=utf-8")
+        response["Content-Disposition"] = 'attachment; filename="topshiriqlar.csv"'
+        return response

@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, reactive, ref, watch } from "vue";
 import { useRouter } from "vue-router";
-import { api } from "../api";
+import { api, downloadFile, uploadFile } from "../api";
 import { formatDate, formatDateTime, PRIORITY_LABELS, STATUS_LABELS } from "../labels";
 import { session } from "../session";
 
@@ -16,6 +16,9 @@ const comments = ref([]);
 const commentForm = reactive({ body: "" });
 const commentError = ref("");
 const commentSaving = ref(false);
+const attachments = ref([]);
+const attachError = ref("");
+const attachBusy = ref(false);
 
 const STATUS_ACTIONS = [
   { value: "in_progress", label: "Jarayonga olish" },
@@ -97,6 +100,56 @@ async function addComment() {
   }
 }
 
+async function loadAttachments() {
+  try {
+    attachments.value = await api(`/tasks/${props.id}/attachments/`);
+  } catch (e) {
+    attachError.value = e.message;
+  }
+}
+
+async function onFilePicked(event) {
+  const file = event.target.files?.[0];
+  event.target.value = "";
+  if (!file) return;
+  attachError.value = "";
+  attachBusy.value = true;
+  try {
+    await uploadFile(`/tasks/${props.id}/attachments/`, file);
+    await loadAttachments();
+  } catch (e) {
+    attachError.value = e.message;
+  } finally {
+    attachBusy.value = false;
+  }
+}
+
+async function downloadAttachment(item) {
+  attachError.value = "";
+  try {
+    await downloadFile(`/attachments/${item.id}/download/`, item.name);
+  } catch (e) {
+    attachError.value = e.message;
+  }
+}
+
+async function removeAttachment(item) {
+  if (!window.confirm(`«${item.name}» faylini o‘chirasizmi?`)) return;
+  attachError.value = "";
+  try {
+    await api(`/attachments/${item.id}/`, { method: "DELETE" });
+    await loadAttachments();
+  } catch (e) {
+    attachError.value = e.message;
+  }
+}
+
+function formatSize(bytes) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
 function formatWhen(value) {
   return formatDateTime(value);
 }
@@ -104,6 +157,7 @@ function formatWhen(value) {
 function loadAll() {
   load();
   loadComments();
+  loadAttachments();
 }
 
 onMounted(loadAll);
@@ -192,6 +246,24 @@ watch(() => props.id, loadAll);
     </div>
 
     <div class="card">
+      <h2>Fayllar</h2>
+      <p v-if="!attachments.length" class="muted">Biriktirilgan fayl yo‘q.</p>
+      <ul v-else class="attach-list">
+        <li v-for="item in attachments" :key="item.id">
+          <button type="button" class="link-btn" @click="downloadAttachment(item)">{{ item.name }}</button>
+          <span class="muted small">{{ formatSize(item.size) }} · {{ item.uploaded_by_name }} · {{ formatWhen(item.created_at) }}</span>
+          <button v-if="item.can_delete" type="button" class="btn ghost small" @click="removeAttachment(item)">O‘chirish</button>
+        </li>
+      </ul>
+      <div class="field" style="margin-top: 14px">
+        <label for="fileInput">Fayl biriktirish (10 MB gacha)</label>
+        <input id="fileInput" type="file" :disabled="attachBusy" @change="onFilePicked" />
+        <p v-if="attachBusy" class="muted small">Yuklanmoqda…</p>
+        <p v-if="attachError" class="error">{{ attachError }}</p>
+      </div>
+    </div>
+
+    <div class="card">
       <h2>Izohlar</h2>
       <p v-if="!comments.length" class="muted">Hali izoh yo‘q. Savol yoki yangilikni shu yerga yozing.</p>
       <ul v-else class="comments">
@@ -228,6 +300,9 @@ watch(() => props.id, loadAll);
 </template>
 
 <style scoped>
+.attach-list { list-style: none; margin: 0; padding: 0; }
+.attach-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px dotted var(--rule); }
+.link-btn { background: none; border: none; padding: 0; font: inherit; color: var(--accent); cursor: pointer; text-decoration: underline; }
 .comments { list-style: none; margin: 0; padding: 0; }
 .comments li { padding: 12px 0; border-bottom: 1px dotted var(--rule); }
 .comments li:last-child { border-bottom: none; }

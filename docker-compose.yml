@@ -35,6 +35,8 @@ services:
       <<: *backend-env
     expose:
       - "8000"
+    volumes:
+      - mediadata:/app/media
 
   # Ovozli eslatmalar: muddati o‘tganlar kuniga 3 marta, bugun tugaydiganlar har 2 soatda
   scheduler:
@@ -61,3 +63,4 @@ services:
 
 volumes:
   pgdata:
+  mediadata:

@@ -1,6 +1,7 @@
 <script setup>
 import { onMounted, onUnmounted } from "vue";
 import { useRouter, useRoute, RouterLink, RouterView } from "vue-router";
+import NotificationMenu from "./components/NotificationMenu.vue";
 import { session, logout, refreshUnread } from "./session";
 
 const router = useRouter();
@@ -27,15 +28,14 @@ onUnmounted(() => clearInterval(timer));
         <RouterLink to="/">Bugungi holat</RouterLink>
         <RouterLink to="/tasks">Jurnal</RouterLink>
         <RouterLink to="/tasks/new">Yangi topshiriq</RouterLink>
-        <RouterLink to="/notifications" class="notif">
-          Bildirishnomalar
-          <span v-if="session.unread" class="badge-count">{{ session.unread }}</span>
-        </RouterLink>
+        <NotificationMenu />
         <RouterLink to="/sxema">Sxema</RouterLink>
         <RouterLink v-if="session.user.is_manager" to="/jamoa">Jamoam</RouterLink>
         <template v-if="session.user.is_superadmin">
           <RouterLink to="/xodimlar">Xodimlar</RouterLink>
           <RouterLink to="/tuzilma">Tuzilma</RouterLink>
+          <RouterLink to="/sozlamalar">Sozlamalar</RouterLink>
+          <RouterLink to="/admin-jurnal">Admin jurnali</RouterLink>
         </template>
       </nav>
       <div class="me">

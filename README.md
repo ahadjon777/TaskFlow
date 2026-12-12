@@ -106,7 +106,7 @@ Standart holatda SQLite ishlatiladi. PostgreSQL bilan ishlash uchun `POSTGRES_DB
 Testlar:
 ```bash
 cd backend
-python manage.py test          # 59 ta backend testi
+python manage.py test          # 77 ta backend testi
 cd ../frontend
 npm test                       # frontend birlik testlari
 ```
@@ -139,7 +139,14 @@ npm test           # birlik testlari
 | GET, POST | `/api/tasks/{id}/comments/` | Izohlar |
 | GET | `/api/team/members/` | Rahbar jamoasi (faqat ko‘rish) |
 | POST | `/api/auth/password/` | Parolni o‘zgartirish |
-| GET, POST | `/api/admin/employees/` | Admin: xodimlar (faqat administrator) |
+| GET, POST | `/api/admin/employees/` | Admin: xodimlar va rollar (faqat super admin) |
+| GET | `/api/admin/logs/` | Admin jurnali (faqat super admin) |
+| GET, POST | `/api/tasks/{id}/attachments/` | Topshiriq fayllari (10 MB gacha) |
+| GET | `/api/attachments/{id}/download/` | Faylni yuklab olish |
+| DELETE | `/api/attachments/{id}/` | Faylni o‘chirish (yuklagan yoki super admin) |
+| GET | `/api/reports/export/` | Topshiriqlar ro‘yxati, CSV (Excel uchun) |
+| GET, PUT | `/api/notifications/settings/` | Eslatma vaqtlari va ovoz (yozish: faqat super admin) |
+| POST | `/api/notifications/desktop/pair/` | Windows agenti uchun qurilma tokenini olish |
 
 Autentifikatsiya: `Authorization: Token <token>` sarlavhasi.
 
@@ -154,6 +161,15 @@ backend/
 frontend/
   src/views/     Sahifalar (login, boshqaruv paneli, topshiriqlar, batafsil, bildirishnomalar)
 docker-compose.yml
-scripts/       HTTPS sertifikat, zaxira nusxa
+scripts/       HTTPS sertifikat, zaxira nusxa, ish stoli yorlig‘i va autostart, sertifikatni ishonchli qilish
 desktop-agent/ Windows ovozli bildirishnoma agenti
 ```
+
+
+## Windows kompyuterida sozlash (bir marta)
+
+1. `scripts\trust-cert.ps1`: HTTPS sertifikatini ishonchli qiladi (brauzerda ogohlantirish chiqmaydi).
+2. `scripts\setup-autostart.ps1`: ish stolida **TaskFlow** yorlig‘ini yaratadi va Docker Desktop ni kirishda ochadi.
+3. `desktop-agent\install-agent.ps1`: bildirishnoma agentini o‘rnatadi. `config.json` ga login va parolni bir marta yozing. Agent qurilma tokenini oladi va parolni diskdan o‘chiradi.
+
+Bildirishnoma vaqtlari va ovoz super admin tomonidan **Sozlamalar** sahifasida belgilanadi. Ovoz balandligi Windows sozlamalaridan boshqariladi.

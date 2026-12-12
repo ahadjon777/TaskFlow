@@ -1,4 +1,14 @@
 <script setup>
+import { downloadFile } from "../api";
+
+async function exportCsv() {
+  try {
+    await downloadFile("/reports/export/", "topshiriqlar.csv");
+  } catch (e) {
+    window.alert(e.message);
+  }
+}
+
 import { onMounted, reactive, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import { api } from "../api";
@@ -46,6 +56,7 @@ onMounted(load);
       <h1>Topshiriqlar</h1>
       <p>Barcha yozuvlar registratsiya raqami bo‘yicha. Qatorni bosing, batafsil ochiladi.</p>
     </div>
+    <button class="btn ghost small" type="button" @click="exportCsv">Excel (CSV) yuklab olish</button>
   </div>
   <div class="card">
     <div class="row">

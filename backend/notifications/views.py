@@ -1,15 +1,20 @@
+import secrets
 from datetime import timedelta
 
+from django.contrib.auth import authenticate
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import status
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import PermissionDenied, ValidationError
+from rest_framework.permissions import AllowAny
 from rest_framework.generics import ListAPIView
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import Notification
-from .serializers import NotificationSerializer
+from accounts.audit import log_action
+
+from .models import DeviceToken, Notification, ReminderSettings
+from .serializers import NotificationSerializer, ReminderSettingsSerializer
 
 
 class NotificationListView(ListAPIView):
@@ -62,3 +67,39 @@ class UnreadCountView(APIView):
     def get(self, request):
         count = Notification.objects.filter(recipient=request.user, is_read=False).count()
         return Response({"unread_count": count})
+
+
+class DevicePairView(APIView):
+    """Agent bir marta login/parol bilan kiradi va o‘zi uchun qurilma tokenini oladi."""
+    authentication_classes = []
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        username = (request.data.get("username") or "").strip()
+        password = request.data.get("password") or ""
+        user = authenticate(request, username=username, password=password)
+        if user is None or not user.is_active:
+            return Response({"detail": "Login yoki parol noto‘g‘ri."},
+                            status=status.HTTP_400_BAD_REQUEST)
+        name = (request.data.get("device") or "Kompyuter").strip()[:100]
+        DeviceToken.objects.filter(user=user, name=name).delete()
+        device = DeviceToken.objects.create(user=user, name=name, key=secrets.token_hex(32))
+        return Response({"device_token": device.key, "display_name": user.display_name},
+                        status=status.HTTP_201_CREATED)
+
+
+class ReminderSettingsView(APIView):
+    """O‘qish: hamma foydalanuvchi (agent ham). Yozish: faqat super admin."""
+
+    def get(self, request):
+        return Response(ReminderSettingsSerializer(ReminderSettings.get_solo()).data)
+
+    def put(self, request):
+        if not request.user.is_superadmin:
+            raise PermissionDenied("Bildirishnoma sozlamalarini faqat super admin o‘zgartiradi.")
+        settings_obj = ReminderSettings.get_solo()
+        serializer = ReminderSettingsSerializer(settings_obj, data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        log_action(request.user, "Bildirishnoma sozlamalarini o‘zgartirdi", "Bildirishnoma sozlamalari")
+        return Response(serializer.data)

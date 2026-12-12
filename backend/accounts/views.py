@@ -14,10 +14,11 @@ from .permissions import IsSuperAdmin
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import Department, Position, User
+from .audit import AuditMixin
+from .models import AdminLog, Department, Position, User
 from .serializers import (
     DepartmentSerializer, EmployeeAdminSerializer, EmployeeSerializer, PasswordChangeSerializer,
-    PositionSerializer, TeamMemberSerializer, UserSerializer,
+    AdminLogSerializer, PositionSerializer, TeamMemberSerializer, UserSerializer,
 )
 
 
@@ -95,9 +96,10 @@ class PositionListView(ListAPIView):
 
 # ---------- Administrator: xodimlar va tuzilma boshqaruvi ----------
 
-class AdminEmployeeListCreateView(ListCreateAPIView):
+class AdminEmployeeListCreateView(AuditMixin, ListCreateAPIView):
     permission_classes = [IsSuperAdmin]
     serializer_class = EmployeeAdminSerializer
+    audit_label = "Xodim"
 
     def get_queryset(self):
         qs = User.objects.select_related("position", "department", "manager").order_by(
@@ -108,24 +110,27 @@ class AdminEmployeeListCreateView(ListCreateAPIView):
         return qs
 
 
-class AdminEmployeeDetailView(RetrieveUpdateAPIView):
+class AdminEmployeeDetailView(AuditMixin, RetrieveUpdateAPIView):
     permission_classes = [IsSuperAdmin]
     serializer_class = EmployeeAdminSerializer
     queryset = User.objects.select_related("position", "department", "manager")
+    audit_label = "Xodim"
 
 
-class AdminDepartmentListCreateView(ListCreateAPIView):
+class AdminDepartmentListCreateView(AuditMixin, ListCreateAPIView):
     permission_classes = [IsSuperAdmin]
     serializer_class = DepartmentSerializer
     queryset = Department.objects.all()
     pagination_class = None
+    audit_label = "Bo‘lim"
 
 
-class AdminPositionListCreateView(ListCreateAPIView):
+class AdminPositionListCreateView(AuditMixin, ListCreateAPIView):
     permission_classes = [IsSuperAdmin]
     serializer_class = PositionSerializer
     queryset = Position.objects.all()
     pagination_class = None
+    audit_label = "Lavozim"
 
 
 class PasswordChangeView(APIView):
@@ -138,28 +143,30 @@ class PasswordChangeView(APIView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
-class AdminDepartmentDetailView(RetrieveUpdateDestroyAPIView):
+class AdminDepartmentDetailView(AuditMixin, RetrieveUpdateDestroyAPIView):
     permission_classes = [IsSuperAdmin]
     serializer_class = DepartmentSerializer
     queryset = Department.objects.all()
+    audit_label = "Bo‘lim"
 
     def perform_destroy(self, instance):
         if instance.employees.exists() or instance.children.exists():
             raise ValidationError(
                 "Bu bo‘limda xodim yoki ichki bo‘lim bor. Avval ularni boshqa joyga o‘tkazing.")
-        instance.delete()
+        super().perform_destroy(instance)
 
 
-class AdminPositionDetailView(RetrieveUpdateDestroyAPIView):
+class AdminPositionDetailView(AuditMixin, RetrieveUpdateDestroyAPIView):
     permission_classes = [IsSuperAdmin]
     serializer_class = PositionSerializer
     queryset = Position.objects.all()
+    audit_label = "Lavozim"
 
     def perform_destroy(self, instance):
         if instance.employees.exists():
             raise ValidationError(
                 "Bu lavozimda xodim bor. Avval xodimlarning lavozimini o‘zgartiring.")
-        instance.delete()
+        super().perform_destroy(instance)
 
 
 class TeamMemberListView(ListAPIView):
@@ -170,3 +177,9 @@ class TeamMemberListView(ListAPIView):
     def get_queryset(self):
         ids = self.request.user.get_subordinate_ids()
         return User.objects.filter(pk__in=ids).order_by("full_name", "username")
+
+
+class AdminLogListView(ListAPIView):
+    permission_classes = [IsSuperAdmin]
+    serializer_class = AdminLogSerializer
+    queryset = AdminLog.objects.select_related("actor").all()

@@ -73,3 +73,45 @@ export async function api(path, { method = "GET", body, query } = {}) {
   }
   return data;
 }
+
+
+function authHeaders() {
+  const headers = {};
+  const token = getToken();
+  if (token) headers.Authorization = `Token ${token}`;
+  return headers;
+}
+
+// Autentifikatsiyali faylni yuklab olish (brauzer havolasi token yubormaydi)
+export async function downloadFile(path, filename) {
+  const response = await fetch(`/api${path}`, { headers: authHeaders() });
+  if (!response.ok) throw new Error(`Yuklab bo‘lmadi (${response.status})`);
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// Multipart fayl yuklash
+export async function uploadFile(path, file) {
+  const form = new FormData();
+  form.append("file", file);
+  const response = await fetch(`/api${path}`, { method: "POST", headers: authHeaders(), body: form });
+  let data = null;
+  try {
+    data = await response.json();
+  } catch {
+    data = null;
+  }
+  if (!response.ok) {
+    const error = new Error(buildMessage(data) || `Xatolik (${response.status})`);
+    error.status = response.status;
+    throw error;
+  }
+  return data;
+}

@@ -1,8 +1,8 @@
 from django.urls import path
 
 from .views import (
-    DesktopAckView, DesktopPendingView, NotificationListView, NotificationReadAllView,
-    NotificationReadView, UnreadCountView,
+    DesktopAckView, DesktopPendingView, DevicePairView, NotificationListView,
+    NotificationReadAllView, NotificationReadView, ReminderSettingsView, UnreadCountView,
 )
 
 urlpatterns = [
@@ -12,4 +12,6 @@ urlpatterns = [
     path("<int:pk>/read/", NotificationReadView.as_view(), name="notification-read"),
     path("desktop/pending/", DesktopPendingView.as_view(), name="notification-desktop-pending"),
     path("desktop/ack/", DesktopAckView.as_view(), name="notification-desktop-ack"),
+    path("desktop/pair/", DevicePairView.as_view(), name="notification-desktop-pair"),
+    path("settings/", ReminderSettingsView.as_view(), name="notification-settings"),
 ]

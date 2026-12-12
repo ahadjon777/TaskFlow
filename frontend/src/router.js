@@ -14,6 +14,8 @@ import ProfileView from "./views/ProfileView.vue";
 import TaskEditView from "./views/TaskEditView.vue";
 import TeamView from "./views/TeamView.vue";
 import SchemaView from "./views/SchemaView.vue";
+import ReminderSettingsView from "./views/ReminderSettingsView.vue";
+import AdminLogView from "./views/AdminLogView.vue";
 
 const router = createRouter({
   history: createWebHistory(),
@@ -32,6 +34,8 @@ const router = createRouter({
     { path: "/tuzilma", name: "structure", component: StructureView, meta: { staff: true } },
     { path: "/jamoa", name: "team", component: TeamView, meta: { team: true } },
     { path: "/sxema", name: "schema", component: SchemaView },
+    { path: "/sozlamalar", name: "settings", component: ReminderSettingsView, meta: { staff: true } },
+    { path: "/admin-jurnal", name: "admin-log", component: AdminLogView, meta: { staff: true } },
     { path: "/:pathMatch(.*)*", redirect: "/" },
   ],
 });

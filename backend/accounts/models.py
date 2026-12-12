@@ -108,3 +108,20 @@ class User(AbstractUser):
             frontier = [pk for pk in children if pk not in found and pk != self.pk]
             found.update(frontier)
         return found
+
+
+class AdminLog(models.Model):
+    """Super admin harakatlari jurnali: kim, nima qildi, qachon."""
+    actor = models.ForeignKey(User, null=True, on_delete=models.SET_NULL, related_name="+",
+                              verbose_name="Bajaruvchi")
+    action = models.CharField("Harakat", max_length=200)
+    target = models.CharField("Obyekt", max_length=300)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        verbose_name = "Admin jurnali"
+        verbose_name_plural = "Admin jurnali"
+
+    def __str__(self):
+        return f"{self.actor}: {self.action} — {self.target}"

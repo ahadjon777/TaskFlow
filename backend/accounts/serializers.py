@@ -2,7 +2,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 
-from .models import Department, Position, User
+from .models import AdminLog, Department, Position, User
 
 
 class UserSerializer(serializers.ModelSerializer):
@@ -176,3 +176,14 @@ class TeamMemberSerializer(serializers.ModelSerializer):
     def get_position_name(self, obj):
         return obj.position.name if obj.position_id else None
 
+
+
+class AdminLogSerializer(serializers.ModelSerializer):
+    actor_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = AdminLog
+        fields = ["id", "actor_name", "action", "target", "created_at"]
+
+    def get_actor_name(self, obj):
+        return obj.actor.display_name if obj.actor else "—"

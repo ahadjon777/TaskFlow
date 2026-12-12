@@ -115,3 +115,28 @@ class TaskComment(models.Model):
 
     def __str__(self):
         return f"{self.task}: {self.body[:40]}"
+
+
+def attachment_upload_to(instance, filename):
+    return f"attachments/{instance.task_id}/{filename}"
+
+
+class TaskAttachment(models.Model):
+    MAX_SIZE = 10 * 1024 * 1024  # 10 MB
+
+    task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name="attachments")
+    uploaded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+",
+    )
+    file = models.FileField("Fayl", upload_to=attachment_upload_to)
+    original_name = models.CharField("Fayl nomi", max_length=255)
+    size = models.PositiveIntegerField("Hajmi (bayt)", default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at", "id"]
+        verbose_name = "Ilova fayl"
+        verbose_name_plural = "Ilova fayllar"
+
+    def __str__(self):
+        return f"{self.task}: {self.original_name}"

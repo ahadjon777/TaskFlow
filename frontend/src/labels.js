@@ -29,3 +29,14 @@ export const ROLE_LABELS = {
   manager: "Rahbar",
   employee: "Xodim",
 };
+
+export const SOUND_OPTIONS = [
+  { value: "Default", label: "Standart xabar ovozi" },
+  { value: "Reminder", label: "Eslatma ovozi" },
+  { value: "IM", label: "Tezkor xabar (IM)" },
+  { value: "Mail", label: "Xat (Mail)" },
+  { value: "SMS", label: "SMS" },
+  { value: "LoopingAlarm", label: "Signal (takrorlanadi)" },
+  { value: "LoopingCall", label: "Qo‘ng‘iroq (takrorlanadi)" },
+  { value: "Silent", label: "Ovozsiz" },
+];
