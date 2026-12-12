@@ -1,7 +1,7 @@
 <script setup>
 import { onMounted, reactive, ref } from "vue";
 import { useRoute } from "vue-router";
-import { api } from "../api";
+import { api, downloadFile } from "../api";
 import { session } from "../session";
 
 const route = useRoute();
@@ -11,6 +11,16 @@ onMounted(() => {
 });
 
 const form = reactive({ old_password: "", new_password: "", confirm: "" });
+const kitError = ref("");
+
+async function downloadAgent() {
+  kitError.value = "";
+  try {
+    await downloadFile("/notifications/desktop/kit/", "TaskFlow-agent.zip");
+  } catch (e) {
+    kitError.value = e.message;
+  }
+}
 const error = ref("");
 const success = ref("");
 const saving = ref(false);
@@ -70,5 +80,22 @@ async function submit() {
       </div>
       <button class="btn" type="submit" :disabled="saving">{{ saving ? "Saqlanmoqda…" : "Parolni yangilash" }}</button>
     </form>
+  </div>
+
+  <div class="card">
+    <h2>Bildirishnoma agenti</h2>
+    <p>
+      Eslatmalar Windows ekranida chiqishi uchun agentni <strong>o‘z kompyuteringizga</strong> o‘rnating.
+      Agent sizning loginingiz bilan ishlaydi va kompyuter yonganda o‘zi ochiladi.
+    </p>
+    <button class="btn" type="button" @click="downloadAgent">Agentni yuklab olish (ZIP)</button>
+    <p v-if="kitError" class="error">{{ kitError }}</p>
+    <ol class="kit-steps">
+      <li>ZIP faylni oching va papkasini kompyuterda saqlang.</li>
+      <li>Python 3.13 o‘rnating (python.org), «Add python.exe to PATH» belgisini qo‘ying.</li>
+      <li><code>config.json</code> da <strong>password</strong> maydoniga parolingizni yozing.</li>
+      <li>Papkada PowerShell ochib: <code>powershell -ExecutionPolicy Bypass -File install-agent.ps1</code></li>
+      <li><code>agent.log</code> da «Qurilma ro‘yxatdan o‘tdi» yozuvi chiqsa, tayyor. Batafsil qo‘llanma ZIP ichidagi README.txt da.</li>
+    </ol>
   </div>
 </template>

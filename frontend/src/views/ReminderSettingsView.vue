@@ -11,6 +11,7 @@ const form = reactive({
   sound_enabled: true,
   sound_default: "Default",
   sound_reminder: "Reminder",
+  voice: "none",
 });
 const error = ref("");
 const notice = ref("");
@@ -101,10 +102,17 @@ onMounted(load);
         </select>
       </div>
     </div>
-    <p class="muted small">
-      Ovoz balandligi Windows sozlamalaridan boshqariladi:
-      Sozlamalar → Tizim → Bildirishnomalar.
-    </p>
+    <div class="field">
+      <label for="vc">Matnni ovoz bilan o‘qish</label>
+      <select id="vc" v-model="form.voice">
+        <option value="none">Ovozsiz</option>
+        <option value="female">Ayol ovozi</option>
+        <option value="male">Erkak ovozi</option>
+      </select>
+      <p class="muted small">
+        Tanlansa, eslatma matni kompyuterdagi ovoz bilan o‘qiladi. Kompyuterda mos ovoz o‘rnatilgan bo‘lishi kerak.
+      </p>
+    </div>
 
     <button class="btn" type="submit" :disabled="saving">{{ saving ? "Saqlanmoqda…" : "Saqlash" }}</button>
   </form>

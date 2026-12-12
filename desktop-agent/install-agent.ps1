@@ -15,7 +15,7 @@ if ($LASTEXITCODE -ne 0) {
     exit 1
 }
 
-& $pythonw -m pip install --quiet requests winotify
+& $pythonw -m pip install --quiet requests winotify pyttsx3
 if ($LASTEXITCODE -ne 0) { Write-Host "Kutubxonalarni o'rnatib bo'lmadi." -ForegroundColor Red; exit 1 }
 
 if (-not (Test-Path (Join-Path $here "config.json"))) {

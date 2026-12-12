@@ -16,7 +16,7 @@ class ReminderSettingsSerializer(serializers.ModelSerializer):
         model = ReminderSettings
         fields = [
             "overdue_hours", "deadline_start_hour", "deadline_end_hour", "deadline_interval_hours",
-            "sound_enabled", "sound_default", "sound_reminder",
+            "sound_enabled", "sound_default", "sound_reminder", "voice",
         ]
 
     def validate_overdue_hours(self, value):

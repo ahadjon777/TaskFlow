@@ -2,6 +2,7 @@ import secrets
 from datetime import timedelta
 
 from django.contrib.auth import authenticate
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import status
@@ -13,6 +14,7 @@ from rest_framework.views import APIView
 
 from accounts.audit import log_action
 
+from .kit import build_kit
 from .models import DeviceToken, Notification, ReminderSettings
 from .serializers import NotificationSerializer, ReminderSettingsSerializer
 
@@ -103,3 +105,14 @@ class ReminderSettingsView(APIView):
         serializer.save()
         log_action(request.user, "Bildirishnoma sozlamalarini o‘zgartirdi", "Bildirishnoma sozlamalari")
         return Response(serializer.data)
+
+
+class AgentKitView(APIView):
+    """Foydalanuvchi o‘zi uchun Windows agent to‘plamini yuklab oladi (parolsiz)."""
+
+    def get(self, request):
+        server_url = request.build_absolute_uri("/").rstrip("/")
+        data = build_kit(request.user, server_url)
+        response = HttpResponse(data, content_type="application/zip")
+        response["Content-Disposition"] = 'attachment; filename="TaskFlow-agent.zip"'
+        return response

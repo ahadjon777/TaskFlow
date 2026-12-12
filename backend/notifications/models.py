@@ -87,6 +87,10 @@ class ReminderSettings(models.Model):
     sound_enabled = models.BooleanField("Ovozli bildirishnoma", default=True)
     sound_default = models.CharField("Oddiy xabar ovozi", max_length=20, choices=SOUND_CHOICES, default="Default")
     sound_reminder = models.CharField("Eslatma ovozi", max_length=20, choices=SOUND_CHOICES, default="Reminder")
+    voice = models.CharField(
+        "Ovozli o‘qish", max_length=10, default="none",
+        choices=[("none", "Ovozsiz"), ("female", "Ayol ovozi"), ("male", "Erkak ovozi")],
+        help_text="Eslatma matnini kompyuter ovozi bilan o‘qiydi.")
 
     class Meta:
         verbose_name = "Bildirishnoma sozlamasi"

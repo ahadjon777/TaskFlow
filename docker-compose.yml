@@ -31,12 +31,16 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    environment:
-      <<: *backend-env
     expose:
       - "8000"
+    environment:
+      <<: *backend-env
+      AGENT_KIT_DIR: /app/agent_kit
+      CERT_PATH: /app/certs/server.crt
     volumes:
       - mediadata:/app/media
+      - ./desktop-agent:/app/agent_kit:ro
+      - ./certs:/app/certs:ro
 
   # Ovozli eslatmalar: muddati o‘tganlar kuniga 3 marta, bugun tugaydiganlar har 2 soatda
   scheduler:

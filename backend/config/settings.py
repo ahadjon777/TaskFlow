@@ -134,3 +134,7 @@ CSRF_COOKIE_HTTPONLY = False
 
 # Topshiriqlarga biriqtirilgan fayllar (LAN ichida, faqat API orqali beriladi)
 MEDIA_ROOT = Path(os.environ.get("MEDIA_ROOT", BASE_DIR / "media"))
+
+# Windows agent to‘plami (yuklab olish uchun) va LAN sertifikati
+AGENT_KIT_DIR = Path(os.environ.get("AGENT_KIT_DIR", BASE_DIR.parent / "desktop-agent"))
+CERT_PATH = Path(os.environ.get("CERT_PATH", BASE_DIR.parent / "certs" / "server.crt"))

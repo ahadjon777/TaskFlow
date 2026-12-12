@@ -6,7 +6,7 @@ tostida ko‘rsatadi (ovoz sozlamalar bo‘yicha). Brauzer yopiq bo‘lsa ham is
 Birinchi ishga tushirishda config.json dagi login/parol bilan qurilma tokeni olinadi,
 so‘ng parol config.json dan o‘chiriladi va faqat token ishlatiladi.
 
-Talab: Python 3.10+, `pip install requests winotify`
+Talab: Python 3.10+, `pip install requests winotify pyttsx3`
 """
 import json
 import logging
@@ -53,13 +53,21 @@ def load_config():
     if not cfg.get("server"):
         raise SystemExit("config.json da 'server' bo‘sh.")
     cfg["server"] = cfg["server"].rstrip("/")
+    if cfg.get("ca_cert") and not Path(cfg["ca_cert"]).is_absolute():
+        cfg["ca_cert"] = str(HERE / cfg["ca_cert"])  # nisbiy yo‘l – agent papkasiga nisbatan
     if not cfg.get("device_token") and not (cfg.get("username") and cfg.get("password")):
         raise SystemExit("config.json da username va password bo‘sh.")
     return cfg
 
 
 def save_config(cfg):
-    CONFIG_PATH.write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
+    to_save = dict(cfg)
+    if to_save.get("ca_cert"):
+        try:
+            to_save["ca_cert"] = str(Path(to_save["ca_cert"]).relative_to(HERE))
+        except ValueError:
+            pass  # boshqa diskdagi yo‘l – o‘zgarishsiz qoldiriladi
+    CONFIG_PATH.write_text(json.dumps(to_save, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
 class Client:
@@ -85,7 +93,7 @@ class Client:
         r.raise_for_status()
         self.cfg["device_token"] = r.json()["device_token"]
         self.cfg.pop("password", None)  # parol diskda saqlanmaydi
-        save_config(self.cfg)
+        save_config(self.cfg)  # cfg ichida to‘liq yo‘l bo‘lishi mumkin, saqlashda nisbiy qilinadi
         log.info("Qurilma ro‘yxatdan o‘tdi: %s", r.json().get("display_name", ""))
 
     def _headers(self):
@@ -113,6 +121,36 @@ def pick_sound(settings, kind):
     return getattr(audio, name, audio.Default)
 
 
+FEMALE_HINTS = ("female", "zira", "irina", "dilnoza", "sevinch", "aigul", "hazel")
+MALE_HINTS = ("male", "david", "pavel", "mark", "richard")
+
+
+def pick_voice(voices, gender):
+    """Kompyuterda o‘rnatilgan ovozlardan berilgan jinsga mosini tanlaydi."""
+    hints = FEMALE_HINTS if gender == "female" else MALE_HINTS
+    for voice in voices:
+        text = f"{voice.name} {voice.id} {getattr(voice, 'gender', '') or ''}".lower()
+        if gender in text or any(hint in text for hint in hints):
+            return voice
+    return voices[0] if voices else None
+
+
+def speak(text, gender):
+    """Eslatma matnini ovoz bilan o‘qiydi. pyttsx3 o‘rnatilmagan bo‘lsa, jim o‘tiladi."""
+    try:
+        import pyttsx3
+    except ImportError:
+        log.warning("pyttsx3 o‘rnatilmagan: ovozli o‘qish ishlamaydi (start.bat ni qayta ishga tushiring).")
+        return
+    engine = pyttsx3.init()
+    voice = pick_voice(engine.getProperty("voices"), gender)
+    if voice is not None:
+        engine.setProperty("voice", voice.id)
+    engine.say(text)
+    engine.runAndWait()
+    engine.stop()
+
+
 def show(item, settings):
     """Bitta bildirishnomani Windows tostida ko‘rsatadi."""
     is_reminder = item.get("kind") == "reminder"
@@ -123,6 +161,8 @@ def show(item, settings):
     toast = Notification(app_id="TaskFlow", title=title, msg=item["message"], duration="long")
     toast.set_audio(pick_sound(settings, item.get("kind")), loop=False)
     toast.show()
+    if settings.get("voice") in ("female", "male"):
+        speak(item["message"], settings["voice"])
 
 
 def run_once(client):

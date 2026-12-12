@@ -18,3 +18,8 @@ certs/
 backups/
 
 media/
+
+# Windows agent: shaxsiy sozlama va log (token saqlanadi)
+desktop-agent/config.json
+desktop-agent/agent.log
+desktop-agent/__pycache__/

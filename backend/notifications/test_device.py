@@ -1,6 +1,8 @@
+import re
 from datetime import datetime
+from pathlib import Path
 
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.utils import timezone
 from rest_framework.authtoken.models import Token
 from rest_framework.test import APITestCase
@@ -98,3 +100,69 @@ class SettingsDrivenScheduleTests(TestCase):
         config.sound_enabled = False
         config.save()
         self.assertFalse(ReminderSettings.get_solo().sound_enabled)
+
+
+class AgentKitTests(APITestCase):
+    def setUp(self):
+        self.user = User.objects.create_user("zip_user", password="pass12345")
+        self.other = User.objects.create_user("other_user", password="pass12345")
+
+    def fetch(self, **overrides):
+        from io import BytesIO
+        from zipfile import ZipFile
+        self.client.force_authenticate(self.user)
+        res = self.client.get("/api/notifications/desktop/kit/")
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res["Content-Type"], "application/zip")
+        return ZipFile(BytesIO(res.content))
+
+    @override_settings(CERT_PATH=Path("/nonexistent/server.crt"))
+    def test_kit_has_agent_files_and_user_login_without_password(self):
+        import json
+        archive = self.fetch()
+        names = set(archive.namelist())
+        self.assertIn("TaskFlow-agent/taskflow_agent.py", names)
+        self.assertIn("TaskFlow-agent/start.bat", names)
+        self.assertIn("TaskFlow-agent/README.txt", names)
+        config = json.loads(archive.read("TaskFlow-agent/config.json"))
+        self.assertEqual(config["username"], "zip_user")
+        self.assertEqual(config["password"], "")
+        self.assertNotIn("device_token", config)
+        self.assertNotIn("ca_cert", config)  # sertifikat bo‘lmasa, yo‘l yozilmaydi
+
+    def test_kit_never_contains_secrets_or_other_users(self):
+        import json
+        archive = self.fetch()
+        blob = b"".join(archive.read(n) for n in archive.namelist())
+        self.assertNotIn(b"other_user", blob)
+        self.assertNotIn(b"pass12345", blob)
+        # Haqiqiy qurilma tokeni (64 belgili hex) hech qayerda bo‘lmasligi kerak
+        self.assertIsNone(re.search(rb'"device_token":\s*"[0-9a-f]{64}"', blob))
+        self.assertEqual(sum(1 for n in archive.namelist() if n.endswith("config.json")), 1)
+
+    @override_settings(CERT_PATH=Path(__file__))
+    def test_kit_includes_cert_and_relative_ca_path(self):
+        import json
+        archive = self.fetch()
+        self.assertIn("TaskFlow-agent/server.crt", archive.namelist())
+        self.assertEqual(json.loads(archive.read("TaskFlow-agent/config.json"))["ca_cert"], "server.crt")
+
+    def test_kit_requires_login(self):
+        self.assertEqual(self.client.get("/api/notifications/desktop/kit/").status_code, 401)
+
+
+class VoiceSettingTests(APITestCase):
+    def setUp(self):
+        self.admin = User.objects.create_user("sa3", password="pass12345", role="superadmin")
+
+    def test_voice_modes_are_accepted(self):
+        self.client.force_authenticate(self.admin)
+        for mode in ("none", "female", "male"):
+            res = self.client.put("/api/notifications/settings/", {"voice": mode}, format="json")
+            self.assertEqual(res.status_code, 200, res.data)
+            self.assertEqual(res.data["voice"], mode)
+
+    def test_unknown_voice_rejected(self):
+        self.client.force_authenticate(self.admin)
+        res = self.client.put("/api/notifications/settings/", {"voice": "robot"}, format="json")
+        self.assertEqual(res.status_code, 400)
