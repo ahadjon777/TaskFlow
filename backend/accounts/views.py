@@ -8,6 +8,7 @@ from rest_framework.generics import (
     ListAPIView, ListCreateAPIView, RetrieveAPIView, RetrieveUpdateAPIView,
     RetrieveUpdateDestroyAPIView,
 )
+from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import AllowAny
 
 from .permissions import IsSuperAdmin
@@ -15,7 +16,9 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .audit import AuditMixin
+from .importer import MAX_BYTES, MAX_ROWS, build_template, import_employees, read_rows
 from .models import AdminLog, Department, Position, User
+from django.http import HttpResponse
 from .serializers import (
     DepartmentSerializer, EmployeeAdminSerializer, EmployeeSerializer, PasswordChangeSerializer,
     AdminLogSerializer, PositionSerializer, TeamMemberSerializer, UserSerializer,
@@ -183,3 +186,36 @@ class AdminLogListView(ListAPIView):
     permission_classes = [IsSuperAdmin]
     serializer_class = AdminLogSerializer
     queryset = AdminLog.objects.select_related("actor").all()
+
+
+class AdminEmployeeTemplateView(APIView):
+    permission_classes = [IsSuperAdmin]
+
+    def get(self, request):
+        response = HttpResponse(
+            build_template(),
+            content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+        response["Content-Disposition"] = 'attachment; filename="xodimlar-shablon.xlsx"'
+        return response
+
+
+class AdminEmployeeImportView(APIView):
+    permission_classes = [IsSuperAdmin]
+    parser_classes = [MultiPartParser, FormParser]
+
+    def post(self, request):
+        upload = request.FILES.get("file")
+        if upload is None:
+            raise ValidationError({"file": "Fayl tanlanmagan."})
+        if upload.size > MAX_BYTES:
+            raise ValidationError({"file": "Fayl 2 MB dan katta bo‘lmasligi kerak."})
+        try:
+            rows = read_rows(upload)
+        except ValueError as exc:
+            raise ValidationError({"file": str(exc)})
+        except Exception:
+            raise ValidationError({"file": "Faylni o‘qib bo‘lmadi. Shablondan foydalaning."})
+        if len(rows) > MAX_ROWS:
+            raise ValidationError({"file": f"Bir martada ko‘pi bilan {MAX_ROWS} ta qator."})
+        result = import_employees(rows, request.user, request)
+        return Response(result, status=status.HTTP_200_OK)

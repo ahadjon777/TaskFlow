@@ -1,7 +1,7 @@
 <script setup>
 import { onMounted, ref, watch } from "vue";
 import { useRouter } from "vue-router";
-import { api } from "../api";
+import { api, downloadFile, uploadFile } from "../api";
 import { ROLE_LABELS } from "../labels";
 
 const router = useRouter();
@@ -10,6 +10,35 @@ const count = ref(0);
 const q = ref("");
 const error = ref("");
 const loading = ref(false);
+const importing = ref(false);
+const importResult = ref(null);
+const importError = ref("");
+
+async function downloadTemplate() {
+  importError.value = "";
+  try {
+    await downloadFile("/admin/employees/template/", "xodimlar-shablon.xlsx");
+  } catch (e) {
+    importError.value = e.message;
+  }
+}
+
+async function onImportPicked(event) {
+  const file = event.target.files[0];
+  event.target.value = "";
+  if (!file) return;
+  importing.value = true;
+  importError.value = "";
+  importResult.value = null;
+  try {
+    importResult.value = await uploadFile("/admin/employees/import/", file);
+    await load();
+  } catch (e) {
+    importError.value = e.message;
+  } finally {
+    importing.value = false;
+  }
+}
 
 async function load() {
   loading.value = true;
@@ -40,6 +69,11 @@ onMounted(load);
       <p>Hisob yaratish, lavozim, bo‘lim va rahbarni belgilash. Jami {{ count }} ta xodim.</p>
     </div>
     <div class="actions">
+      <button class="btn ghost" type="button" @click="downloadTemplate">Excel shablon</button>
+      <label class="btn ghost" :class="{ disabled: importing }">
+        {{ importing ? "Yuklanmoqda…" : "Excel dan yuklash" }}
+        <input type="file" accept=".xlsx,.csv" hidden :disabled="importing" @change="onImportPicked" />
+      </label>
       <button class="btn" @click="router.push('/xodimlar/new')">Yangi xodim qo‘shish</button>
     </div>
   </div>
@@ -49,6 +83,21 @@ onMounted(load);
       <label for="q">Qidiruv</label>
       <input id="q" v-model="q" placeholder="Ism yoki login bo‘yicha" />
     </div>
+  </div>
+
+  <div v-if="importError" class="error">{{ importError }}</div>
+  <div v-if="importResult" class="card">
+    <h2>Import natijasi</h2>
+    <p>Yaratildi: <strong>{{ importResult.created }}</strong> ta. Xato: <strong>{{ importResult.failed }}</strong> ta.</p>
+    <table v-if="importResult.errors.length">
+      <thead><tr><th>Qator</th><th>Login</th><th>Xato</th></tr></thead>
+      <tbody>
+        <tr v-for="e in importResult.errors" :key="e.row">
+          <td>{{ e.row }}</td><td>{{ e.username || "—" }}</td><td>{{ e.error }}</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="muted">Xatoli qatorlarni tuzatib, faylni qayta yuklang. Yaratilganlar qayta yaratilmaydi.</p>
   </div>
 
   <div v-if="error" class="error">{{ error }}</div>
