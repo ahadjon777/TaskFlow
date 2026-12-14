@@ -106,7 +106,7 @@ Standart holatda SQLite ishlatiladi. PostgreSQL bilan ishlash uchun `POSTGRES_DB
 Testlar:
 ```bash
 cd backend
-python manage.py test          # 77 ta backend testi
+python manage.py test          # 85 ta backend testi
 cd ../frontend
 npm test                       # frontend birlik testlari
 ```

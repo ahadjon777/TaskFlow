@@ -78,6 +78,13 @@ class TaskListCreateView(ListCreateAPIView):
 class TaskDetailView(RetrieveAPIView):
     serializer_class = TaskDetailSerializer
 
+    def get(self, request, *args, **kwargs):
+        # Hodim topshiriqni ochdi: o‘z ijrochilik yozuvida ko‘rilgan vaqtni belgilaymiz
+        TaskAssignment.objects.filter(
+            task_id=kwargs.get("pk"), employee=request.user, viewed_at__isnull=True,
+        ).update(viewed_at=timezone.now())
+        return super().get(request, *args, **kwargs)
+
     def get_queryset(self):
         return _detail_queryset().filter(pk__in=visible_tasks(self.request.user).values("pk"))
 

@@ -13,7 +13,7 @@ class AssignmentSerializer(serializers.ModelSerializer):
     class Meta:
         model = TaskAssignment
         fields = ["id", "employee_id", "employee_name", "status", "status_label",
-                  "completed_at", "can_update"]
+                  "completed_at", "viewed_at", "can_update"]
 
     def get_can_update(self, obj):
         request = self.context.get("request")

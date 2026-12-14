@@ -219,11 +219,12 @@ watch(() => props.id, loadAll);
       <h2>Bajaruvchilar</h2>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Xodim</th><th>Holat</th><th>Yakunlangan</th><th></th></tr></thead>
+          <thead><tr><th>Xodim</th><th>Holat</th><th>Ko‘rdi</th><th>Yakunlangan</th><th></th></tr></thead>
           <tbody>
             <tr v-for="a in task.assignments" :key="a.id">
               <td>{{ a.employee_name }}</td>
               <td><span class="pill" :class="'status-' + a.status">{{ a.status_label }}</span></td>
+              <td class="muted">{{ a.viewed_at ? formatDateTime(a.viewed_at) : "Hali ko‘rmadi" }}</td>
               <td class="muted">{{ formatDateTime(a.completed_at) }}</td>
               <td>
                 <div v-if="a.can_update && task.status !== 'cancelled'" class="actions">

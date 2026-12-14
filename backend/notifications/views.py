@@ -15,6 +15,7 @@ from rest_framework.views import APIView
 from accounts.audit import log_action
 
 from .kit import build_kit
+from .services import notify
 from .models import DeviceToken, Notification, ReminderSettings
 from .serializers import NotificationSerializer, ReminderSettingsSerializer
 
@@ -116,3 +117,29 @@ class AgentKitView(APIView):
         response = HttpResponse(data, content_type="application/zip")
         response["Content-Disposition"] = 'attachment; filename="TaskFlow-agent.zip"'
         return response
+
+
+class DeviceListView(APIView):
+    """Foydalanuvchining agent kompyuterlari va ularning oxirgi aloqasi."""
+
+    def get(self, request):
+        now = timezone.now()
+        devices = DeviceToken.objects.filter(user=request.user).order_by("-last_used_at", "-id")
+        data = [{
+            "id": d.pk,
+            "name": d.name,
+            "last_used_at": d.last_used_at,
+            "online": bool(d.last_used_at and now - d.last_used_at < timedelta(minutes=3)),
+        } for d in devices]
+        return Response(data)
+
+
+class DesktopTestView(APIView):
+    """Sinov eslatmasi: agent 1 daqiqa ichida ekranda (va ovozda) ko‘rsatishi kerak."""
+
+    def post(self, request):
+        notify(request.user, None,
+               "Sinov eslatmasi: agar bu xabar ekranda va ovozda chiqsa, agent ishlayapti.",
+               kind=Notification.Kind.REMINDER)
+        return Response({"detail": "Sinov eslatmasi yuborildi. 1 daqiqa ichida chiqishi kerak."},
+                        status=status.HTTP_201_CREATED)

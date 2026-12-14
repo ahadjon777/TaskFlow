@@ -2,16 +2,38 @@
 import { onMounted, reactive, ref } from "vue";
 import { useRoute } from "vue-router";
 import { api, downloadFile } from "../api";
+import { formatDateTime } from "../labels";
 import { session } from "../session";
 
 const route = useRoute();
 const required = ref(false);
 onMounted(() => {
   required.value = Boolean(session.user?.must_change_password) || route.query.required === "1";
+  loadDevices();
 });
 
 const form = reactive({ old_password: "", new_password: "", confirm: "" });
 const kitError = ref("");
+const devices = ref([]);
+const testMessage = ref("");
+
+async function loadDevices() {
+  try {
+    devices.value = await api("/notifications/desktop/devices/");
+  } catch {
+    devices.value = [];
+  }
+}
+
+async function sendTest() {
+  testMessage.value = "";
+  try {
+    const data = await api("/notifications/desktop/test/", { method: "POST" });
+    testMessage.value = data.detail;
+  } catch (e) {
+    testMessage.value = e.message;
+  }
+}
 
 async function downloadAgent() {
   kitError.value = "";
@@ -89,6 +111,16 @@ async function submit() {
       Agent sizning loginingiz bilan ishlaydi va kompyuter yonganda o‘zi ochiladi.
     </p>
     <button class="btn" type="button" @click="downloadAgent">Agentni yuklab olish (ZIP)</button>
+    <h3 style="margin-top: 18px">Agent holati</h3>
+    <p v-if="!devices.length" class="muted">Agent hali ulanmagan.</p>
+    <ul v-else class="kit-devices">
+      <li v-for="d in devices" :key="d.id">
+        <span class="pill" :class="d.online ? 'status-done' : 'status-cancelled'">{{ d.online ? "Ulangan" : "Uzilgan" }}</span>
+        {{ d.name }}: oxirgi aloqa {{ formatDateTime(d.last_used_at) }}
+      </li>
+    </ul>
+    <button class="btn ghost small" type="button" @click="sendTest">Sinov eslatmasi yuborish</button>
+    <p v-if="testMessage" class="muted">{{ testMessage }}</p>
     <p v-if="kitError" class="error">{{ kitError }}</p>
     <ol class="kit-steps">
       <li>ZIP faylni oching va papkasini kompyuterda saqlang.</li>

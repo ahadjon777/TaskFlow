@@ -68,6 +68,7 @@ class TaskAssignment(models.Model):
     status = models.CharField("Holat", max_length=12,
                               choices=Status.choices, default=Status.NEW)
     completed_at = models.DateTimeField(null=True, blank=True)
+    viewed_at = models.DateTimeField("Ko‘rilgan vaqti", null=True, blank=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:

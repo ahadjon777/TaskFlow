@@ -9,7 +9,7 @@ from rest_framework.test import APITestCase
 
 from accounts.models import User
 from notifications.management.commands.send_reminders import due_slots
-from notifications.models import DeviceToken, ReminderSettings
+from notifications.models import DeviceToken, Notification, ReminderSettings
 
 
 class DeviceAgentTests(APITestCase):
@@ -166,3 +166,23 @@ class VoiceSettingTests(APITestCase):
         self.client.force_authenticate(self.admin)
         res = self.client.put("/api/notifications/settings/", {"voice": "robot"}, format="json")
         self.assertEqual(res.status_code, 400)
+
+
+class AgentStatusTests(APITestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username="hodim_st", password="pass12345", role="employee")
+        self.client.force_authenticate(self.user)
+
+    def test_test_reminder_creates_notification(self):
+        r = self.client.post("/api/notifications/desktop/test/")
+        self.assertEqual(r.status_code, 201)
+        self.assertTrue(Notification.objects.filter(recipient=self.user, kind=Notification.Kind.REMINDER).exists())
+
+    def test_devices_list_shows_online_flag(self):
+        from django.utils import timezone
+        from datetime import timedelta
+        DeviceToken.objects.create(user=self.user, name="PC1", key="a" * 64, last_used_at=timezone.now())
+        DeviceToken.objects.create(user=self.user, name="PC2", key="b" * 64,
+                                   last_used_at=timezone.now() - timedelta(hours=1))
+        data = {d["name"]: d["online"] for d in self.client.get("/api/notifications/desktop/devices/").json()}
+        self.assertEqual(data, {"PC1": True, "PC2": False})
