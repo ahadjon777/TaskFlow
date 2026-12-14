@@ -102,7 +102,15 @@ onMounted(load);
             {{ t.title }}
             <span v-if="t.parent_id" class="pill" style="margin-left: 6px">qism</span>
           </td>
-          <td>{{ t.assignees.map((a) => a.name).join(", ") || "—" }}</td>
+          <td>
+            <template v-for="(a, i) in t.assignees" :key="a.id">
+              <span>{{ a.name }}</span>
+              <span class="seen" :class="a.viewed ? 'seen-yes' : 'seen-no'">
+                {{ a.viewed ? "ko‘rdi" : "ko‘rmadi" }}</span>
+              <span v-if="i < t.assignees.length - 1">, </span>
+            </template>
+            <span v-if="!t.assignees.length">—</span>
+          </td>
           <td><span class="pill" :class="'prio-' + t.priority">{{ t.priority_label }}</span></td>
           <td :class="{ overdue: t.is_overdue }">
             {{ formatDate(t.due_date) }}<span v-if="t.is_overdue"> · muddati o‘tgan</span>
@@ -118,3 +126,15 @@ onMounted(load);
     </div>
   </div>
 </template>
+
+<style scoped>
+.seen {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 12px;
+}
+.seen-yes { background: #dcfce7; color: #166534; }
+.seen-no { background: #fee2e2; color: #991b1b; }
+</style>

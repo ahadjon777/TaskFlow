@@ -51,7 +51,8 @@ class TaskListSerializer(serializers.ModelSerializer):
 
     def get_assignees(self, obj):
         return [
-            {"id": a.employee_id, "name": a.employee.display_name, "status": a.status}
+            {"id": a.employee_id, "name": a.employee.display_name, "status": a.status,
+             "viewed": a.viewed_at is not None}
             for a in obj.assignments.all()
         ]
 
