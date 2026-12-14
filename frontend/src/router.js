@@ -16,6 +16,7 @@ import TeamView from "./views/TeamView.vue";
 import SchemaView from "./views/SchemaView.vue";
 import ReminderSettingsView from "./views/ReminderSettingsView.vue";
 import AdminLogView from "./views/AdminLogView.vue";
+import StatsView from "./views/StatsView.vue";
 
 const router = createRouter({
   history: createWebHistory(),
@@ -35,6 +36,7 @@ const router = createRouter({
     { path: "/jamoa", name: "team", component: TeamView, meta: { team: true } },
     { path: "/sxema", name: "schema", component: SchemaView },
     { path: "/sozlamalar", name: "settings", component: ReminderSettingsView, meta: { staff: true } },
+    { path: "/statistika", name: "stats", component: StatsView },
     { path: "/admin-jurnal", name: "admin-log", component: AdminLogView, meta: { staff: true } },
     { path: "/:pathMatch(.*)*", redirect: "/" },
   ],

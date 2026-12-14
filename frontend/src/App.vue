@@ -31,6 +31,7 @@ onUnmounted(() => clearInterval(timer));
         <NotificationMenu />
         <RouterLink to="/sxema">Sxema</RouterLink>
         <RouterLink v-if="session.user.is_manager" to="/jamoa">Jamoam</RouterLink>
+        <RouterLink v-if="session.user.is_manager || session.user.is_superadmin" to="/statistika">Statistika</RouterLink>
         <template v-if="session.user.is_superadmin">
           <RouterLink to="/xodimlar">Xodimlar</RouterLink>
           <RouterLink to="/tuzilma">Tuzilma</RouterLink>

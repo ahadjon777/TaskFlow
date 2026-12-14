@@ -221,3 +221,42 @@ class ReportExportView(APIView):
         response = HttpResponse(buffer.getvalue(), content_type="text/csv; charset=utf-8")
         response["Content-Disposition"] = 'attachment; filename="topshiriqlar.csv"'
         return response
+
+
+def _report_dates(request):
+    from django.utils.dateparse import parse_date
+    raw_from = request.query_params.get("date_from", "")
+    raw_to = request.query_params.get("date_to", "")
+    date_from = parse_date(raw_from) if raw_from else None
+    date_to = parse_date(raw_to) if raw_to else None
+    if (raw_from and date_from is None) or (raw_to and date_to is None):
+        raise ValidationError({"date": "Sana formati noto‘g‘ri (YYYY-MM-DD)."})
+    if date_from and date_to and date_from > date_to:
+        raise ValidationError({"date": "Boshlanish sanasi tugash sanasidan katta bo‘lmasin."})
+    return date_from, date_to
+
+
+class ReportStatsView(APIView):
+    """Statistika: holatlar, xodimlar va bo‘limlar bo‘yicha (faqat ko‘rinadigan topshiriqlar)."""
+
+    def get(self, request):
+        from .reports import stats_for
+        date_from, date_to = _report_dates(request)
+        return Response(stats_for(request.user, date_from, date_to))
+
+
+class ReportStatsExportView(APIView):
+    """Statistika hisobotini Excel (xlsx), Word (docx) yoki PDF formatda yuklab berish."""
+
+    def get(self, request):
+        from .reports import EXPORTERS, _filename_base, stats_for
+        fmt = request.query_params.get("file_format", "xlsx").lower()
+        if fmt not in EXPORTERS:
+            raise ValidationError({"file_format": "Format: xlsx, docx yoki pdf bo‘lishi kerak."})
+        date_from, date_to = _report_dates(request)
+        exporter, content_type = EXPORTERS[fmt]
+        content = exporter(stats_for(request.user, date_from, date_to))
+        response = HttpResponse(content, content_type=content_type)
+        response["Content-Disposition"] = (
+            f'attachment; filename="{_filename_base(date_from, date_to)}.{fmt}"')
+        return response

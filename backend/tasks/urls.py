@@ -1,7 +1,7 @@
 from django.urls import path
 
 from .views import (
-    ReportExportView, ReportSummaryView, TaskAttachmentDeleteView, TaskAttachmentDownloadView,
+    ReportExportView, ReportStatsExportView, ReportStatsView, ReportSummaryView, TaskAttachmentDeleteView, TaskAttachmentDownloadView,
     TaskAttachmentListCreateView, TaskCancelView, TaskCommentListCreateView, TaskDetailView,
     TaskListCreateView, TaskStatusView,
 )
@@ -17,4 +17,6 @@ urlpatterns = [
     path("attachments/<int:pk>/download/", TaskAttachmentDownloadView.as_view(), name="attachment-download"),
     path("reports/summary/", ReportSummaryView.as_view(), name="report-summary"),
     path("reports/export/", ReportExportView.as_view(), name="report-export"),
+    path("reports/stats/", ReportStatsView.as_view(), name="report-stats"),
+    path("reports/stats/export/", ReportStatsExportView.as_view(), name="report-stats-export"),
 ]
