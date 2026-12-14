@@ -42,10 +42,29 @@ goto fail
 :dockerready
 echo [1/5] Docker tayyor.
 echo [2/5] Konteynerlar ishga tushirilmoqda...
-docker compose up -d
+set "COMPOSE=docker compose"
+docker compose version >nul 2>&1
+if not errorlevel 1 goto composeok
+docker-compose version >nul 2>&1
+if not errorlevel 1 goto composelegacy
+echo XATO: Docker Compose topilmadi.
+echo   1) Docker Desktop ni eng yangi versiyaga yangilang.
+echo   2) Docker Desktop - Settings - General da "Use Docker Compose V2" yoqilgan bo'lsin.
+echo   3) Terminalda tekshiring: docker compose version
+echo   Quyidagi natijani administratorga yuboring: where docker
+where docker
+goto fail
+
+:composelegacy
+set "COMPOSE=docker-compose"
+
+:composeok
+echo Docker Compose versiyasi:
+%COMPOSE% version
+%COMPOSE% up -d
 if errorlevel 1 goto composefail
 echo [3/5] Konteynerlar holati:
-docker compose ps
+%COMPOSE% ps
 echo [4/5] Bildirishnoma agenti ishga tushirilmoqda...
 if not exist "desktop-agent\config.json" goto noconfig
 start "TaskFlow agent" cmd /k "cd /d %~dp0desktop-agent && py -m pip install -q requests winotify pyttsx3 && py -u taskflow_agent.py"
