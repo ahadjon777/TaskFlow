@@ -49,7 +49,7 @@ Eslatma: loyiha papkasi nomi `TaskFlow` bo'lishi kerak. Aks holda Docker volume 
 ## 3. Hodim PC'larida bildirishnoma agenti
 
 Har bir hodim kompyuteri uchun:
-1. **Python 3.14** o'rnating (to'plamdagi installer yoki python.org). `Add to PATH` belgilansin.
+1. **Python 3.14** o'rnating: to'plamdagi `installers\python-3.14.3-amd64.exe` ni ishga tushiring. `Add python.exe to PATH` belgilansin.
 2. Saytga login qiling va Profil sahifasidan **agent ZIP** ni yuklab oling. ZIP'ni oching.
 3. To'plamdagi `project\desktop-agent\wheels` papkasini ZIP ochilgan papkaning ichiga, `wheels` nomi bilan nusxalang.
 4. PowerShell'da agent papkasiga kiring va `.\install-agent.ps1` ni ishga tushiring. `wheels` papkasi topilsa, kutubxonalar internetsiz o'rnatiladi.

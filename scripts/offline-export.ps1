@@ -37,6 +37,14 @@ Write-Host "2/5 Agent kutubxonalari yuklanmoqda (Windows, Python 3.14)..." -Fore
 py -3.14 -m pip download -r desktop-agent\requirements.txt -d "$OutDir\agent-wheels" --platform win_amd64 --python-version 3.14 --only-binary=:all:
 if ($LASTEXITCODE -ne 0) { Fail "Agent kutubxonalarini yuklab bo'lmadi. Python 3.14 (py -3.14) o'rnatilganini tekshiring." }
 
+Write-Host "Python o'rnatish fayli yuklanmoqda (hodim PC'lari uchun)..." -ForegroundColor Cyan
+$pyInstaller = "$OutDir\installers\python-3.14.3-amd64.exe"
+New-Item -ItemType Directory -Force -Path "$OutDir\installers" | Out-Null
+if (-not (Test-Path $pyInstaller)) {
+    Invoke-WebRequest -Uri "https://www.python.org/ftp/python/3.14.3/python-3.14.3-amd64.exe" -OutFile $pyInstaller
+    if (-not (Test-Path $pyInstaller)) { Fail "Python installer yuklanmadi." }
+}
+
 Write-Host "3/5 Loyiha fayllari nusxalanmoqda..." -ForegroundColor Cyan
 $items = @("docker-compose.yml", ".env", "certs", "desktop-agent", "scripts", "start-taskflow.bat", "README.md", "OFFLINE.md")
 foreach ($i in $items) {
@@ -69,5 +77,6 @@ if ($mediaVol) {
 
 Write-Host ""
 Write-Host "TAYYOR: $OutDir" -ForegroundColor Green
+Write-Host "Hodim PC'lari uchun Python: $OutDir\installers\python-3.14.3-amd64.exe"
 Write-Host "Bu papkani flesh-xotira yoki tarmoq orqali internetsiz serverga ko'chiring."
 Write-Host "Diqqat: .env va sertifikat ichida maxfiy ma'lumotlar bor. Papkani begona kishilarga bermang."
