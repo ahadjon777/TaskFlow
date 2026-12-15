@@ -15,7 +15,13 @@ if ($LASTEXITCODE -ne 0) {
     exit 1
 }
 
-& $pythonw -m pip install --quiet requests winotify pyttsx3
+$wheels = Join-Path $here "wheels"
+if (Test-Path $wheels) {
+    # Internetsiz rejim: kutubxonalar wheels papkasidan o'rnatiladi
+    & $pythonw -m pip install --quiet --no-index --find-links $wheels requests winotify pyttsx3 pywin32 comtypes
+} else {
+    & $pythonw -m pip install --quiet requests winotify pyttsx3
+}
 if ($LASTEXITCODE -ne 0) { Write-Host "Kutubxonalarni o'rnatib bo'lmadi." -ForegroundColor Red; exit 1 }
 
 if (-not (Test-Path (Join-Path $here "config.json"))) {

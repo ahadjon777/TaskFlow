@@ -1,0 +1,5 @@
+requests
+winotify
+pyttsx3
+pywin32
+comtypes
