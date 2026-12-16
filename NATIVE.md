@@ -11,9 +11,16 @@ Tayyor to'plam repo ichidagi `native-bundle` papkasida. ZIP kerak emas.
 2. `native-bundle\installers\` papkasiga ikki faylni yuklab qo'ying:
    - `python-3.14.3-amd64.exe` — https://www.python.org/ftp/python/3.14.3/python-3.14.3-amd64.exe
    - `nginx.zip` — https://nginx.org/download/nginx-1.26.2.zip (faylni `nginx.zip` deb nomlang, ochmang)
-3. Sertifikatni `native-bundle\certs\` papkasiga qo'ying: `server.crt` va `server.key`.
-   Agar sertifikat yo'q bo'lsa: `scripts\gen-cert.ps1` bilan yarating, so'ng `certs` ichiga ko'chiring.
-   (Sertifikat GitHub'ga yuklanmaydi, shuning uchun uni alohida nusxalash kerak.)
+3. Sertifikat yarating (Git bilan birga kelgan `openssl` yordamida, Docker kerak emas):
+   ```
+   New-Item -ItemType Directory -Force -Path "native-bundle\certs" | Out-Null
+   cd native-bundle\certs
+   & "C:\Program Files\Git\usr\bin\openssl.exe" req -x509 -nodes -newkey rsa:2048 -days 825 -keyout server.key -out server.crt -subj "/CN=TaskFlow" -addext "subjectAltName=IP:192.168.0.52,IP:127.0.0.1,DNS:localhost"
+   cd ..\..
+   ```
+   Natijada `server.crt` va `server.key` hosil bo'ladi. Agar `openssl.exe` topilmasa, Git'ning o'rnatilgan joyini `Get-ChildItem "C:\Program Files" -Recurse -Filter openssl.exe` bilan toping.
+   Sertifikat GitHub'ga yuklanmaydi. Yaratilgan sertifikat boshqa kompyuterda ham ishlashi uchun bir xil papkada qoldiring.
+   Diqqat: IP manzil (`192.168.0.52`) serverning haqiqiy IP manzili bilan bir xil bo'lishi kerak.
 4. Butun `native-bundle` papkasini flesh-xotiraga ko'chiring (nusxalash, ZIP qilish shart emas).
 
 ## 2. Serverda o'rnatish (internetsiz)
