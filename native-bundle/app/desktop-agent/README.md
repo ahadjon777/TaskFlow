@@ -11,7 +11,7 @@ brauzer yopiq bo‘lsa ham tostlar chiqadi.
    .\install-agent.ps1
    ```
 3. Birinchi marta `config.json` ochiladi. Quyidagilarni to‘ldiring:
-   - `server`: `https://192.168.0.52`
+   - `server`: `https://192.168.51.100`
    - `username` va `password`: TaskFlow’dagi o‘z loginingiz va parolingiz
    - `ca_cert`: `certs\server.crt` fayliga to‘liq yo‘l (sertifikat ogohlantirishini chetlab o‘tish uchun)
 4. Scriptni yana bir marta ishga tushiring. Agent tizimga kirganda avtomatik ishlaydi.

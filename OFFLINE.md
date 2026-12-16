@@ -42,7 +42,7 @@ Keyin:
 .\scripts\offline-import.ps1 -BundleDir "E:\TaskFlow-offline" -ProjectDir "D:\Projects\TaskFlow"
 ```
 Skript tasvirlarni yuklaydi, bazani tiklaydi, konteynerlarni ishga tushiradi va sertifikatni ishonchli qiladi.
-Tugagach brauzerda oching: `https://192.168.0.52`
+Tugagach brauzerda oching: `https://192.168.51.100`
 
 Eslatma: loyiha papkasi nomi `TaskFlow` bo'lishi kerak. Aks holda Docker volume nomlari o'zgaradi.
 

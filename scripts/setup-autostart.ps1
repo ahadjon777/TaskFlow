@@ -1,8 +1,8 @@
 # TaskFlow: kompyuter yonganda Docker va sayt tez ochilishi uchun qulayliklar.
 # Ishlatish (PowerShell, loyiha papkasida):  .\scripts\setup-autostart.ps1
-# Ixtiyoriy parametr:  -Url "https://192.168.0.52"
+# Ixtiyoriy parametr:  -Url "https://192.168.51.100"
 param(
-    [string]$Url = "https://192.168.0.52"
+    [string]$Url = "https://192.168.51.100"
 )
 $ErrorActionPreference = "Stop"
 

@@ -81,7 +81,7 @@ goto fail
 
 :site
 echo [5/5] Sayt ochilmoqda...
-start "" "https://192.168.0.52"
+start "" "https://192.168.51.100"
 echo.
 echo TaskFlow ishga tushdi.
 goto end

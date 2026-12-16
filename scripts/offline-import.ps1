@@ -64,4 +64,4 @@ if (Test-Path "$ProjectDir\scripts\trust-cert.ps1") {
 }
 
 Write-Host ""
-Write-Host "TAYYOR. Brauzerda oching: https://192.168.0.52" -ForegroundColor Green
+Write-Host "TAYYOR. Brauzerda oching: https://192.168.51.100" -ForegroundColor Green

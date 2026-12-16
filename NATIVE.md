@@ -15,12 +15,12 @@ Tayyor to'plam repo ichidagi `native-bundle` papkasida. ZIP kerak emas.
    ```
    New-Item -ItemType Directory -Force -Path "native-bundle\certs" | Out-Null
    cd native-bundle\certs
-   & "C:\Program Files\Git\usr\bin\openssl.exe" req -x509 -nodes -newkey rsa:2048 -days 825 -keyout server.key -out server.crt -subj "/CN=TaskFlow" -addext "subjectAltName=IP:192.168.0.52,IP:127.0.0.1,DNS:localhost"
+   & "C:\Program Files\Git\usr\bin\openssl.exe" req -x509 -nodes -newkey rsa:2048 -days 825 -keyout server.key -out server.crt -subj "/CN=TaskFlow" -addext "subjectAltName=IP:192.168.51.100,IP:127.0.0.1,DNS:localhost"
    cd ..\..
    ```
    Natijada `server.crt` va `server.key` hosil bo'ladi. Agar `openssl.exe` topilmasa, Git'ning o'rnatilgan joyini `Get-ChildItem "C:\Program Files" -Recurse -Filter openssl.exe` bilan toping.
    Sertifikat GitHub'ga yuklanmaydi. Yaratilgan sertifikat boshqa kompyuterda ham ishlashi uchun bir xil papkada qoldiring.
-   Diqqat: IP manzil (`192.168.0.52`) serverning haqiqiy IP manzili bilan bir xil bo'lishi kerak.
+   Diqqat: IP manzil (`192.168.51.100`) serverning haqiqiy IP manzili bilan bir xil bo'lishi kerak.
 4. Butun `native-bundle` papkasini flesh-xotiraga ko'chiring (nusxalash, ZIP qilish shart emas).
 
 ## 2. Serverda o'rnatish (internetsiz)
@@ -31,7 +31,7 @@ Tayyor to'plam repo ichidagi `native-bundle` papkasida. ZIP kerak emas.
    ```
    Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
    cd E:\TaskFlow-native-bundle
-   .\native-setup.ps1 -BundleDir "E:\TaskFlow-native-bundle" -ServerIp "192.168.0.52"
+   .\native-setup.ps1 -BundleDir "E:\TaskFlow-native-bundle" -ServerIp "192.168.51.100"
    ```
    Skript avval barcha fayllar borligini tekshiradi. Yetishmasa, qaysi fayl kerakligini aytadi.
 4. Superadmin yarating (skript oxirida buyruq chiqadi):
@@ -40,7 +40,7 @@ Tayyor to'plam repo ichidagi `native-bundle` papkasida. ZIP kerak emas.
    . D:\TaskFlow\run\env.ps1
    D:\TaskFlow\venv\Scripts\python.exe manage.py createsuperuser
    ```
-5. Brauzerda oching: `https://192.168.0.52`
+5. Brauzerda oching: `https://192.168.51.100`
 
 Kompyuter qayta yoqilganda xizmatlar o'zi ishga tushadi (TaskFlow-Web, TaskFlow-Reminders, TaskFlow-Nginx).
 

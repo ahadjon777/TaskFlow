@@ -1,5 +1,5 @@
 # ORNATISH (internetsiz serverda, ADMINISTRATOR sifatida): Docker siz TaskFlow ni o'rnatadi.
-# Ishlatish:  .\native-setup.ps1 -BundleDir "E:\TaskFlow-native" -ServerIp "192.168.0.52"
+# Ishlatish:  .\native-setup.ps1 -BundleDir "E:\TaskFlow-native" -ServerIp "192.168.51.100"
 param(
     [Parameter(Mandatory = $true)][string]$BundleDir,
     [string]$InstallDir = "D:\TaskFlow",
