@@ -1,91 +1,64 @@
-# TaskFlow: Docker siz, internetsiz o'rnatish (native)
+# TaskFlow: Docker siz, internetsiz o'rnatish
 
-Bu variantda Docker va WSL kerak emas. Kerak bo'ladi:
-- Python 3.14 (Windows, 64-bit)
-- nginx (Windows, ZIP)
-- Windows Task Scheduler (o'rnatilgan)
+Tayyor to'plam repo ichidagi `native-bundle` papkasida. ZIP kerak emas.
 
-Ma'lumotlar bazasi SQLite. 10-50 foydalanuvchi uchun yetarli.
+## 1. Tayyorlash (internetli PC, bir marta)
 
----
-
-## 1. Internetli PC'da to'plamni tayyorlash
-
-1. Loyihani klonlang (yoki yangilang):
+1. Loyihani oling:
    ```
    git clone https://github.com/ahadjon777/TaskFlow.git
-   cd TaskFlow
-   git pull
    ```
-2. Quyidagi ikki faylni yuklab, to'plam papkasining `installers` bo'limiga qo'ying:
-   - Python 3.14.3 (Windows 64-bit): `https://www.python.org/ftp/python/3.14.3/python-3.14.3-amd64.exe`
-     Saqlash nomi: `python-3.14.3-amd64.exe`
-   - nginx 1.26.2 (Windows ZIP): `https://nginx.org/download/nginx-1.26.2.zip`
-     Saqlash nomi: `nginx.zip`
-3. Serverdagi sertifikatni nusxalang: `certs\server.crt` va `certs\server.key` fayllarini to'plam papkasining `certs` bo'limiga qo'ying.
-   Agar sertifikat yo'q bo'lsa, `scripts\gen-cert.ps1` bilan yarating.
-4. To'plam papkasini flesh-xotiraga ko'chiring.
-
-To'plam tarkibi:
-```
-TaskFlow-native-bundle\
-  app\            backend kodi va desktop-agent
-  web\            frontend (tayyor)
-  certs\          server.crt, server.key
-  wheels\         Python kutubxonalari (Windows, Python 3.14)
-  installers\     python-3.14.3-amd64.exe, nginx.zip
-  run\            ishga tushirish skriptlari
-  native-setup.ps1
-  nginx-native.conf.tpl
-  requirements-native.txt
-```
+2. `native-bundle\installers\` papkasiga ikki faylni yuklab qo'ying:
+   - `python-3.14.3-amd64.exe` — https://www.python.org/ftp/python/3.14.3/python-3.14.3-amd64.exe
+   - `nginx.zip` — https://nginx.org/download/nginx-1.26.2.zip (faylni `nginx.zip` deb nomlang, ochmang)
+3. Sertifikatni `native-bundle\certs\` papkasiga qo'ying: `server.crt` va `server.key`.
+   Agar sertifikat yo'q bo'lsa: `scripts\gen-cert.ps1` bilan yarating, so'ng `certs` ichiga ko'chiring.
+   (Sertifikat GitHub'ga yuklanmaydi, shuning uchun uni alohida nusxalash kerak.)
+4. Butun `native-bundle` papkasini flesh-xotiraga ko'chiring (nusxalash, ZIP qilish shart emas).
 
 ## 2. Serverda o'rnatish (internetsiz)
 
-1. Python 3.14 ni o'rnating: `installers\python-3.14.3-amd64.exe`. **Add python.exe to PATH** belgisini qo'ying.
-2. PowerShell'ni **administrator** sifatida oching va to'plam papkasiga o'ting:
+1. `native-bundle` papkasini serverga ko'chiring, masalan `E:\TaskFlow-native-bundle`.
+2. Python 3.14 ni o'rnating: `installers\python-3.14.3-amd64.exe`. **Add python.exe to PATH** ni belgilang.
+3. PowerShell'ni **administrator** sifatida oching:
    ```
+   Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
    cd E:\TaskFlow-native-bundle
    .\native-setup.ps1 -BundleDir "E:\TaskFlow-native-bundle" -ServerIp "192.168.0.52"
    ```
-   Skript quyidagilarni bajaradi: `D:\TaskFlow` papkasini yaratadi, kutubxonalarni o'rnatadi, bazani yaratadi, nginx ni sozlaydi, firewall qoidasini ochadi va 3 ta xizmatni (TaskFlow-Web, TaskFlow-Reminders, TaskFlow-Nginx) Task Scheduler'ga qo'shadi.
-3. Superadmin yarating (skript oxirida buyruq chiqadi):
+   Skript avval barcha fayllar borligini tekshiradi. Yetishmasa, qaysi fayl kerakligini aytadi.
+4. Superadmin yarating (skript oxirida buyruq chiqadi):
    ```
    cd D:\TaskFlow\app\backend
    . D:\TaskFlow\run\env.ps1
    D:\TaskFlow\venv\Scripts\python.exe manage.py createsuperuser
    ```
-4. Brauzerda oching: `https://192.168.0.52`
+5. Brauzerda oching: `https://192.168.0.52`
 
-Kompyuter qayta yoqilganda xizmatlar o'zi ishga tushadi.
+Kompyuter qayta yoqilganda xizmatlar o'zi ishga tushadi (TaskFlow-Web, TaskFlow-Reminders, TaskFlow-Nginx).
 
-## 3. Hodim kompyuterlari (bildirishnoma agenti)
+## 3. Hodim kompyuterlari
 
-Docker variantidagi bilan bir xil. Profil sahifasidan agent ZIP ni yuklab, `install-agent.ps1` ni ishga tushiring. Python 3.14 o'rnatilgan bo'lishi kerak. Agar internet yo'q bo'lsa, `wheels` papkasini agent papkasi ichiga nusxalang.
+Docker variantidagi bilan bir xil: saytdagi Profil sahifasidan agent ZIP ni yuklab, `install-agent.ps1` ni ishga tushiring. Python 3.14 o'rnatilgan bo'lishi kerak. Internet yo'q bo'lsa, `wheels` papkasidagi fayllarni agent papkasi ichiga `wheels` nomi bilan nusxalang.
 
-## Ma'lumotlarni saqlash
+## Ma'lumotlar
 
-- Baza fayli: `D:\TaskFlow\app\backend\db.sqlite3`
+- Baza: `D:\TaskFlow\app\backend\db.sqlite3`
 - Yuklangan fayllar: `D:\TaskFlow\media`
-- Maxfiy kalit va sozlamalar: `D:\TaskFlow\run\env.ps1`
+- Sozlamalar va maxfiy kalit: `D:\TaskFlow\run\env.ps1`
 
-Zaxira uchun shu uch joyni nusxalang. Yangilashda `app` papkasini almashtirmang, faqat ichidagi kodni yangilang.
+Zaxira uchun shu uchtasini nusxalang.
 
-## Xizmatlarni boshqarish
+## Loglar va boshqaruv
 
-```
-Stop-ScheduledTask  -TaskName "TaskFlow-Web"
-Start-ScheduledTask -TaskName "TaskFlow-Web"
-```
-Xuddi shu tarzda `TaskFlow-Nginx` va `TaskFlow-Reminders` bilan.
-
-Loglar: `D:\TaskFlow\logs\web.log`, `reminders.log`, nginx: `D:\TaskFlow\nginx\logs\error.log`.
+- Loglar: `D:\TaskFlow\logs\web.log`, `reminders.log`, nginx: `D:\TaskFlow\nginx\logs\error.log`
+- Xizmatni qayta ishga tushirish: `Stop-ScheduledTask -TaskName "TaskFlow-Web"` keyin `Start-ScheduledTask -TaskName "TaskFlow-Web"`
 
 ## Xatolar
 
 | Belgi | Yechim |
 |---|---|
+| `Topilmadi: ...` | Ko'rsatilgan fayl yo'q. Uni tegishli papkaga qo'ying. |
 | `py -3.14` topilmadi | Python 3.14 ni PATH belgisi bilan qayta o'rnating. |
-| `nginx -t` xato | `D:\TaskFlow\nginx\logs\error.log` ni o'qing. Sertifikat yo'li noto'g'ri bo'lishi mumkin. |
+| `nginx -t` xato | `D:\TaskFlow\nginx\logs\error.log` ni o'qing. |
 | Sayt ochilmaydi | `TaskFlow-Web` ishlayaptimi, `logs\web.log` ni tekshiring. |
-| "Failed to fetch" | Sahifani `https://` bilan oching, sertifikat ishonchli bo'lsin. |

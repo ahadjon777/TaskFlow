@@ -11,6 +11,19 @@ function Fail($msg) { Write-Host "XATO: $msg" -ForegroundColor Red; exit 1 }
 $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 if (-not $isAdmin) { Fail "PowerShell'ni administrator sifatida oching." }
 
+$required = @(
+    "$BundleDir\app\backend\manage.py",
+    "$BundleDir\web\index.html",
+    "$BundleDir\wheels",
+    "$BundleDir\installers\nginx.zip",
+    "$BundleDir\installers\python-3.14.3-amd64.exe",
+    "$BundleDir\certs\server.crt",
+    "$BundleDir\certs\server.key"
+)
+foreach ($r in $required) {
+    if (-not (Test-Path $r)) { Fail "Topilmadi: $r  (NATIVE.md ga qarang)" }
+}
+
 $py = Get-Command py -ErrorAction SilentlyContinue
 if (-not $py) { Fail "Python o'rnatilmagan. Avval $BundleDir\installers\python-3.14.3-amd64.exe ni o'rnating (Add to PATH belgilang)." }
 & py -3.14 --version *> $null
