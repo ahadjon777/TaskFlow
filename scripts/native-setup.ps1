@@ -16,9 +16,7 @@ $required = @(
     "$BundleDir\web\index.html",
     "$BundleDir\wheels",
     "$BundleDir\installers\nginx.zip",
-    "$BundleDir\installers\python-3.14.3-amd64.exe",
-    "$BundleDir\certs\server.crt",
-    "$BundleDir\certs\server.key"
+    "$BundleDir\installers\python-3.14.3-amd64.exe"
 )
 foreach ($r in $required) {
     if (-not (Test-Path $r)) { Fail "Topilmadi: $r  (NATIVE.md ga qarang)" }
@@ -35,7 +33,6 @@ foreach ($d in "app", "web", "nginx", "certs", "media", "logs", "run") {
 }
 robocopy "$BundleDir\app" "$InstallDir\app" /E | Out-Null
 robocopy "$BundleDir\web" "$InstallDir\web" /E | Out-Null
-robocopy "$BundleDir\certs" "$InstallDir\certs" /E | Out-Null
 robocopy "$BundleDir\run" "$InstallDir\run" /E | Out-Null
 
 $tmp = "$env:TEMP\taskflow-nginx"
@@ -47,6 +44,15 @@ Write-Host "2/7 Python muhiti (venv) o'rnatilmoqda..." -ForegroundColor Cyan
 if (-not (Test-Path "$InstallDir\venv\Scripts\python.exe")) { py -3.14 -m venv "$InstallDir\venv" }
 & "$InstallDir\venv\Scripts\python.exe" -m pip install --no-index --find-links "$BundleDir\wheels" -r "$BundleDir\requirements-native.txt"
 if ($LASTEXITCODE -ne 0) { Fail "Kutubxonalar o'rnatilmadi." }
+
+if (-not (Test-Path "$BundleDir\certs\server.crt") -or -not (Test-Path "$BundleDir\certs\server.key")) {
+    Write-Host "Sertifikat yaratilmoqda (HTTPS uchun)..." -ForegroundColor Cyan
+    New-Item -ItemType Directory -Force -Path "$BundleDir\certs" | Out-Null
+    & "$InstallDir\venv\Scripts\python.exe" "$BundleDir\make-cert.py" $ServerIp "$BundleDir\certs"
+    if ($LASTEXITCODE -ne 0) { Fail "Sertifikat yaratilmadi." }
+}
+if (-not (Test-Path "$BundleDir\certs\server.crt")) { Fail "Sertifikat yo'q: $BundleDir\certs" }
+robocopy "$BundleDir\certs" "$InstallDir\certs" /E | Out-Null
 
 Write-Host "3/7 Sozlamalar (env.ps1) yaratilmoqda..." -ForegroundColor Cyan
 $key = -join ((48..57) + (65..90) + (97..122) | Get-Random -Count 60 | ForEach-Object { [char]$_ })
