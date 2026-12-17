@@ -80,7 +80,11 @@ $cert = "$InstallDir\certs\server.crt" -replace '\\', '/'
 $keyPath = "$InstallDir\certs\server.key" -replace '\\', '/'
 (Get-Content "$BundleDir\nginx-native.conf.tpl" -Raw).Replace("__WEB__", $web).Replace("__CERT__", $cert).Replace("__KEY__", $keyPath) |
     Set-Content -Encoding ASCII "$InstallDir\nginx\conf\nginx.conf"
-& "$InstallDir\nginx\nginx.exe" -t -p "$InstallDir\nginx\" 2>&1 | Write-Host
+$prevEAP = $ErrorActionPreference
+$ErrorActionPreference = "Continue"
+& "$InstallDir\nginx\nginx.exe" -t -p "$InstallDir\nginx\" 2>&1 | ForEach-Object { Write-Host $_ }
+$ErrorActionPreference = $prevEAP
+if ($LASTEXITCODE -ne 0) { Fail "nginx konfiguratsiyasi xato. $InstallDir\nginx\logs ni tekshiring." }
 
 Write-Host "6/7 Firewall va Task Scheduler..." -ForegroundColor Cyan
 New-NetFirewallRule -DisplayName "TaskFlow HTTPS" -Direction Inbound -Protocol TCP -LocalPort 443 -Action Allow -ErrorAction SilentlyContinue | Out-Null
