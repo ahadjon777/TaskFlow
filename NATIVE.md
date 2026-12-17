@@ -31,7 +31,9 @@ Tayyor to'plam repo ichidagi `native-bundle` papkasida. ZIP kerak emas.
    ```
    Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
    cd E:\TaskFlow-native-bundle
-   .\native-setup.ps1 -BundleDir "E:\TaskFlow-native-bundle" -ServerIp "192.168.51.100"
+   powershell -NoProfile -ExecutionPolicy Bypass -File ".
+ative-setup.ps1"
+   (IP va portlar avtomatik aniqlanadi. Sayt manzili skript oxirida chiqadi.)
    ```
    Skript avval barcha fayllar borligini tekshiradi. Yetishmasa, qaysi fayl kerakligini aytadi.
 4. Superadmin yarating (skript oxirida buyruq chiqadi):
