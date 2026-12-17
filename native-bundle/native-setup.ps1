@@ -12,7 +12,11 @@ param(
 )
 $ErrorActionPreference = "Stop"
 function Fail($msg) { Write-Host "XATO: $msg" -ForegroundColor Red; exit 1 }
-function Test-PortFree([int]$p) { -not (Get-NetTCPConnection -State Listen -LocalPort $p -ErrorAction SilentlyContinue) }
+function Test-PortFree([int]$p) {
+    # Haqiqatan ochib ko'ramiz: Windows ruxsat bermasa (10013) yoki band bo'lsa, bo'sh emas
+    try { $l = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Any, $p); $l.Start(); $l.Stop(); return $true }
+    catch { return $false }
+}
 function Select-FreePort([int[]]$candidates) {
     foreach ($p in $candidates) { if (Test-PortFree $p) { return $p } }
     Fail "Bo'sh port topilmadi: $($candidates -join ', ')"
