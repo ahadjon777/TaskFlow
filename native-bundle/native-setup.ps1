@@ -84,11 +84,12 @@ robocopy $certDir "$InstallDir\certs" /E | Out-Null
 
 Write-Host "4/7 Sozlamalar va baza..." -ForegroundColor Cyan
 $key = -join ((48..57) + (65..90) + (97..122) | Get-Random -Count 60 | ForEach-Object { [char]$_ })
+$siteUrl = if ($HttpsPort -eq 443) { "https://$ServerIp" } else { "https://${ServerIp}:$HttpsPort" }
 @"
 `$env:DJANGO_DEBUG = "0"
 `$env:DJANGO_SECRET_KEY = "$key"
 `$env:DJANGO_ALLOWED_HOSTS = "${ServerIp},localhost,127.0.0.1"
-`$env:DJANGO_CSRF_TRUSTED_ORIGINS = "https://${ServerIp}:${HttpsPort}"
+`$env:DJANGO_CSRF_TRUSTED_ORIGINS = "$siteUrl"
 `$env:MEDIA_ROOT = "$InstallDir\media"
 `$env:AGENT_KIT_DIR = "$InstallDir\app\desktop-agent"
 `$env:CERT_PATH = "$InstallDir\certs\server.crt"
@@ -132,7 +133,8 @@ Start-ScheduledTask -TaskName "TaskFlow-Web"
 Start-ScheduledTask -TaskName "TaskFlow-Reminders"
 Start-ScheduledTask -TaskName "TaskFlow-Nginx"
 
-$url = if ($HttpsPort -eq 443) { "https://$ServerIp" } else { "https://${ServerIp}:$HttpsPort" }
+$url = $siteUrl
+Set-Content -Encoding ASCII "$InstallDir\run\site-url.txt" $url
 Write-Host ""
 Write-Host "TAYYOR! Sayt manzili: $url" -ForegroundColor Green
 Write-Host "Superadmin yaratish uchun:"
