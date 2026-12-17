@@ -9,13 +9,13 @@ http {
     server_tokens off;
 
     server {
-        listen 80;
+        listen __HTTP__;
         server_name _;
-        return 301 https://$host$request_uri;
+        return 301 https://$host:__HTTPS__$request_uri;
     }
 
     server {
-        listen 443 ssl;
+        listen __HTTPS__ ssl;
         server_name _;
         root __WEB__;
         index index.html;

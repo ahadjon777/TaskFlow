@@ -3,7 +3,9 @@
 param(
     [Parameter(Mandatory = $true)][string]$BundleDir,
     [string]$InstallDir = "D:\TaskFlow",
-    [Parameter(Mandatory = $true)][string]$ServerIp
+    [Parameter(Mandatory = $true)][string]$ServerIp,
+    [int]$HttpsPort = 443,
+    [int]$HttpPort = 80
 )
 $ErrorActionPreference = "Stop"
 function Fail($msg) { Write-Host "XATO: $msg" -ForegroundColor Red; exit 1 }
@@ -60,7 +62,7 @@ $key = -join ((48..57) + (65..90) + (97..122) | Get-Random -Count 60 | ForEach-O
 `$env:DJANGO_DEBUG = "0"
 `$env:DJANGO_SECRET_KEY = "$key"
 `$env:DJANGO_ALLOWED_HOSTS = "$ServerIp,localhost,127.0.0.1"
-`$env:DJANGO_CSRF_TRUSTED_ORIGINS = "https://$ServerIp"
+`$env:DJANGO_CSRF_TRUSTED_ORIGINS = "https://${ServerIp}:${HttpsPort}"
 `$env:MEDIA_ROOT = "$InstallDir\media"
 `$env:AGENT_KIT_DIR = "$InstallDir\app\desktop-agent"
 `$env:CERT_PATH = "$InstallDir\certs\server.crt"
@@ -78,7 +80,7 @@ Write-Host "5/7 nginx sozlanmoqda..." -ForegroundColor Cyan
 $web = "$InstallDir\web" -replace '\\', '/'
 $cert = "$InstallDir\certs\server.crt" -replace '\\', '/'
 $keyPath = "$InstallDir\certs\server.key" -replace '\\', '/'
-(Get-Content "$BundleDir\nginx-native.conf.tpl" -Raw).Replace("__WEB__", $web).Replace("__CERT__", $cert).Replace("__KEY__", $keyPath) |
+(Get-Content "$BundleDir\nginx-native.conf.tpl" -Raw).Replace("__WEB__", $web).Replace("__CERT__", $cert).Replace("__KEY__", $keyPath).Replace("__HTTPS__", "$HttpsPort").Replace("__HTTP__", "$HttpPort") |
     Set-Content -Encoding ASCII "$InstallDir\nginx\conf\nginx.conf"
 $prevEAP = $ErrorActionPreference
 $ErrorActionPreference = "Continue"
@@ -87,8 +89,8 @@ $ErrorActionPreference = $prevEAP
 if ($LASTEXITCODE -ne 0) { Fail "nginx konfiguratsiyasi xato. $InstallDir\nginx\logs ni tekshiring." }
 
 Write-Host "6/7 Firewall va Task Scheduler..." -ForegroundColor Cyan
-New-NetFirewallRule -DisplayName "TaskFlow HTTPS" -Direction Inbound -Protocol TCP -LocalPort 443 -Action Allow -ErrorAction SilentlyContinue | Out-Null
-New-NetFirewallRule -DisplayName "TaskFlow HTTP" -Direction Inbound -Protocol TCP -LocalPort 80 -Action Allow -ErrorAction SilentlyContinue | Out-Null
+New-NetFirewallRule -DisplayName "TaskFlow HTTPS" -Direction Inbound -Protocol TCP -LocalPort $HttpsPort -Action Allow -ErrorAction SilentlyContinue | Out-Null
+New-NetFirewallRule -DisplayName "TaskFlow HTTP" -Direction Inbound -Protocol TCP -LocalPort $HttpPort -Action Allow -ErrorAction SilentlyContinue | Out-Null
 $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) -ExecutionTimeLimit ([TimeSpan]::Zero)
 $trigger = New-ScheduledTaskTrigger -AtStartup
 $ps = "powershell.exe"
@@ -109,4 +111,4 @@ Write-Host ""
 Write-Host "TAYYOR. Endi superadmin yarating:" -ForegroundColor Green
 Write-Host "  cd $InstallDir\app\backend"
 Write-Host "  . $InstallDir\run\env.ps1; $InstallDir\venv\Scripts\python.exe manage.py createsuperuser"
-Write-Host "Brauzerda oching: https://$ServerIp"
+Write-Host "Brauzerda oching: https://${ServerIp}:${HttpsPort}"
