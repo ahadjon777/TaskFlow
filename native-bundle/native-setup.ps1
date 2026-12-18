@@ -126,7 +126,10 @@ Register-ScheduledTask -TaskName "TaskFlow-Web" -Trigger $trigger -Settings $set
 Register-ScheduledTask -TaskName "TaskFlow-Reminders" -Trigger $trigger -Settings $settings -User "SYSTEM" -RunLevel Highest -Force `
     -Action (New-ScheduledTaskAction -Execute $ps -Argument "$psArgs `"$InstallDir\run\run-reminders.ps1`"") | Out-Null
 Register-ScheduledTask -TaskName "TaskFlow-Nginx" -Trigger $trigger -Settings $settings -User "SYSTEM" -RunLevel Highest -Force `
-    -Action (New-ScheduledTaskAction -Execute "$InstallDir\nginx\nginx.exe" -Argument "-p `"$InstallDir\nginx\`"" -WorkingDirectory "$InstallDir\nginx") | Out-Null
+    -Action (New-ScheduledTaskAction -Execute $ps -Argument "$psArgs `"$InstallDir\run\run-nginx.ps1`"") | Out-Null
+# Server uxlab qolmasligi uchun (elektr va tarmoq ishlashi davomida)
+powercfg /change standby-timeout-ac 0 | Out-Null
+powercfg /change hibernate-timeout-ac 0 | Out-Null
 
 Write-Host "7/7 Xizmatlar ishga tushirilmoqda..." -ForegroundColor Cyan
 Start-ScheduledTask -TaskName "TaskFlow-Web"
